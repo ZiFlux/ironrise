@@ -18,6 +18,7 @@ import '../widgets/motion.dart';
 import '../widgets/guide.dart';
 import '../widgets/info_bubble.dart';
 import '../widgets/status_toast.dart';
+import '../state/arena_state.dart';
 import '../net/api_client.dart';
 
 /// Рейтинг (экран 10): недельная лига. Пока с ботами, друзья и вуз — с сервером.
@@ -414,18 +415,20 @@ class _ServerRating extends ConsumerStatefulWidget {
 }
 
 class _ServerRatingState extends ConsumerState<_ServerRating> {
-  bool _friends = false;
+  /// 0 — лига недели, 1 — арена, 2 — друзья.
+  int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
-    final header = SegmentedButton<bool>(
+    final header = SegmentedButton<int>(
       segments: const [
-        ButtonSegment(value: false, label: Text('Лига')),
-        ButtonSegment(value: true, label: Text('Друзья')),
+        ButtonSegment(value: 0, label: Text('Лига')),
+        ButtonSegment(value: 1, label: Text('Арена')),
+        ButtonSegment(value: 2, label: Text('Друзья')),
       ],
-      selected: {_friends},
+      selected: {_tab},
       showSelectedIcon: false,
-      onSelectionChanged: (s) => setState(() => _friends = s.first),
+      onSelectionChanged: (s) => setState(() => _tab = s.first),
     );
     Widget status(Widget child) => Scaffold(
       appBar: AppBar(
@@ -455,7 +458,30 @@ class _ServerRatingState extends ConsumerState<_ServerRating> {
       child: const Text('Нет связи с сервером. Повторить'),
     );
 
-    if (_friends) {
+    if (_tab == 1) {
+      return ref
+          .watch(arenaTopProvider)
+          .when(
+            data: (entries) => entries.isEmpty
+                ? status(
+                    const Text(
+                      'Пока никто не сыграл на арене. Вкладка «Дуэли» → «Арена»',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                  )
+                : _LeagueView(
+                    table: entries,
+                    header: header,
+                    title: 'Арена: рейтинг бойца',
+                    footer: 'Рейтинг растёт от побед на арене — сильнее соперник, больше очков',
+                  ),
+            loading: () => status(const CircularProgressIndicator()),
+            error: (e, _) =>
+                status(retry(() => ref.invalidate(arenaTopProvider))),
+          );
+    }
+    if (_tab == 2) {
       return ref
           .watch(serverFriendsLeagueProvider)
           .when(

@@ -20,6 +20,7 @@ import '../widgets/sign_in_gate.dart';
 import '../widgets/fit_screen.dart';
 import '../widgets/motion.dart';
 import '../widgets/status_toast.dart';
+import '../state/arena_state.dart';
 import '../widgets/guide.dart';
 import '../widgets/info_bubble.dart';
 import '../widgets/fighter_compare.dart';
@@ -34,7 +35,8 @@ class DuelsScreen extends ConsumerStatefulWidget {
 }
 
 class _DuelsScreenState extends ConsumerState<DuelsScreen> {
-  bool _friendsTab = false;
+  /// 0 — лестница ботов, 1 — арена, 2 — друзья.
+  int _tab = 0;
 
   @override
   void initState() {
@@ -118,18 +120,35 @@ class _DuelsScreenState extends ConsumerState<DuelsScreen> {
           // Сезон и аура — на виду: прогресс батлпаса и способность для боя.
           const _Perks(),
           const SizedBox(height: 4),
-          SegmentedButton<bool>(
+          SegmentedButton<int>(
             segments: const [
-              ButtonSegment(value: false, label: Text('Лестница')),
-              ButtonSegment(value: true, label: Text('Друзья')),
+              ButtonSegment(value: 0, label: Text('Лестница')),
+              ButtonSegment(value: 1, label: Text('Арена')),
+              ButtonSegment(value: 2, label: Text('Друзья')),
             ],
-            selected: {_friendsTab},
+            selected: {_tab},
             showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() => _friendsTab = s.first),
+            onSelectionChanged: (s) => setState(() => _tab = s.first),
           ),
         ],
       ),
-      body: _friendsTab
+      body: _tab == 1
+          ? ref
+                .watch(arenaProvider)
+                .when(
+                  data: (a) => _ArenaView(
+                    me: me,
+                    arena: a,
+                    onFight: (f) => _openFight(
+                      () => ref.read(fightProvider.notifier).startArena(f),
+                    ),
+                  ),
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (e, _) =>
+                      _Retry(onRetry: () => ref.invalidate(arenaProvider)),
+                )
+          : _tab == 2
           ? friends.when(
               data: (d) => d.friends.isEmpty
                   ? _Empty(onFind: () => context.push('/duels/friends'))
@@ -1024,6 +1043,166 @@ class _ResumeFight extends StatelessWidget {
                 ),
               ),
               TextButton(onPressed: onTap, child: const Text('Продолжить')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Арена: рейтинг и дивизион, бои на сегодня и соперники — живые игроки
+/// близко по рейтингу и силе (их ведёт ИИ). Топ — во вкладке «Рейтинг».
+class _ArenaView extends StatelessWidget {
+  const _ArenaView({
+    required this.me,
+    required this.arena,
+    required this.onFight,
+  });
+
+  final Fighter me;
+  final ArenaOverview arena;
+  final void Function(Fighter) onFight;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    final header = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Icon(LucideIcons.medal, size: 18, color: accent),
+          const SizedBox(width: 6),
+          Text('${arena.rating}', style: figureStyle(size: 18, color: accent)),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              arena.place == null
+                  ? arena.division
+                  : '${arena.division} · ${arena.place} место',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+            ),
+          ),
+          const Spacer(),
+          Text(
+            'боёв: ${arena.fightsLeft} из ${arena.fightsPerDay}',
+            style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+          ),
+        ],
+      ),
+    );
+    final Widget body;
+    if (arena.fightsLeft == 0) {
+      body = const _ArenaNote(
+        'Рейтинговые бои на сегодня закончились. Завтра — снова 5',
+      );
+    } else if (arena.rivals.isEmpty) {
+      body = const _ArenaNote(
+        'Пока нет соперников твоего уровня — загляни позже',
+      );
+    } else {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final r in arena.rivals)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _ArenaRivalCard(
+                rival: r,
+                myPower: me.power,
+                onFight: () => onFight(r.fighter),
+              ),
+            ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        Expanded(child: body),
+        const Text(
+          'Соперники — живые игроки, в бою их ведёт ИИ. Победа над сильным — '
+          'больше рейтинга, над слабым — почти ничего',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+        ),
+      ],
+    );
+  }
+}
+
+class _ArenaNote extends StatelessWidget {
+  const _ArenaNote(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: const TextStyle(color: AppColors.textSecondary),
+    ),
+  );
+}
+
+class _ArenaRivalCard extends StatelessWidget {
+  const _ArenaRivalCard({
+    required this.rival,
+    required this.myPower,
+    required this.onFight,
+  });
+
+  final ArenaRival rival;
+  final int myPower;
+  final VoidCallback onFight;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    final f = rival.fighter;
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onFight,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      f.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${rival.rating} · ${rival.division} · сила ${f.power}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: f.power > myPower
+                            ? AppColors.textSecondary
+                            : AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(LucideIcons.swords, size: 20, color: accent),
             ],
           ),
         ),

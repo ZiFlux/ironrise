@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../net/api_client.dart';
 import 'account_state.dart';
+import 'arena_state.dart';
 import 'aura_state.dart';
 import 'cardio_norms.dart';
 import 'season_state.dart';
@@ -68,6 +69,8 @@ class ConnectionNotifier extends Notifier<bool> {
       notificationsProvider,
       seasonProvider,
       cardioNormsProvider,
+      arenaProvider,
+      arenaTopProvider,
     ]) {
       ref.invalidate(p);
     }

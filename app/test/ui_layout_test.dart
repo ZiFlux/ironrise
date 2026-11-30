@@ -26,6 +26,7 @@ import 'package:ironrise/game/workout.dart';
 import 'package:ironrise/main.dart';
 import 'package:ironrise/router.dart';
 import 'package:ironrise/game/combat.dart';
+import 'package:ironrise/state/arena_state.dart';
 import 'package:ironrise/state/fight_state.dart';
 import 'package:ironrise/state/account_state.dart';
 import 'package:ironrise/state/joint_state.dart';
@@ -206,6 +207,38 @@ List<Override> _serverFakes() {
         ],
       ),
     ),
+    arenaProvider.overrideWith(
+      _stream(
+        (ref) async => ArenaOverview(
+          rating: 1034,
+          division: 'Новичок',
+          fights: 7,
+          fightsToday: 2,
+          fightsPerDay: 5,
+          place: 12,
+          rivals: [
+            for (var i = 0; i < 3; i++)
+              ArenaRival(
+                fighter: _fighter('a$i', 'Соперник с длинным ником $i', 6 + i),
+                rating: 1010 + i * 20,
+                division: 'Новичок',
+              ),
+          ],
+        ),
+      ),
+    ),
+    arenaTopProvider.overrideWith(
+      _stream(
+        (ref) async => [
+          for (var i = 0; i < 12; i++)
+            LeagueEntry(
+              name: 'Боец $i · Новичок',
+              points: 1200 - i * 15,
+              isPlayer: i == 4,
+            ),
+        ],
+      ),
+    ),
     serverAttacksProvider.overrideWith(
       _stream(
         (ref) async => [
@@ -214,12 +247,14 @@ List<Override> _serverFakes() {
             attackerId: 'f1',
             attackerWon: true,
             at: DateTime.now(),
+            arena: false,
           ),
           (
             attacker: 'Кирпич',
             attackerId: null,
             attackerWon: false,
             at: DateTime.now().subtract(const Duration(days: 2)),
+            arena: true,
           ),
         ],
       ),

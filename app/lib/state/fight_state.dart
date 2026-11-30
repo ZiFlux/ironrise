@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../game/combat.dart';
 import '../game/duel.dart';
 import 'account_state.dart';
+import 'arena_state.dart';
 import 'providers.dart';
 import 'season_state.dart';
 import 'server_game.dart';
@@ -29,6 +30,9 @@ class FightView {
     this.coins,
     this.ladderNote,
     this.winChance,
+    this.arena = false,
+    this.arenaRating,
+    this.arenaChange,
   });
 
   final String id;
@@ -58,9 +62,17 @@ class FightView {
   /// Шанс победы из текущего состояния (0…1), его считает сервер; null — старый сервер.
   final double? winChance;
 
+  /// Рейтинговый бой на арене; после боя — новый рейтинг и изменение.
+  final bool arena;
+  final int? arenaRating;
+  final int? arenaChange;
+
   FightView afterRound(Map<String, dynamic> j) => FightView(
     id: id,
     friend: friend,
+    arena: arena,
+    arenaRating: ((j['arena'] as Map?)?['rating'] as num?)?.toInt(),
+    arenaChange: ((j['arena'] as Map?)?['change'] as num?)?.toInt(),
     attacker: attacker,
     defender: defender,
     powerA: powerA,
@@ -83,6 +95,7 @@ class FightView {
   static FightView fromJson(Map<String, dynamic> j) => FightView(
     id: j['fightId'] as String,
     friend: j['opponentKind'] == 'user',
+    arena: j['opponentKind'] == 'arena',
     attacker: fighterFromJson(Map<String, dynamic>.from(j['attacker'] as Map)),
     defender: fighterFromJson(Map<String, dynamic>.from(j['defender'] as Map)),
     powerA: (j['powerA'] as num).toInt(),
@@ -110,6 +123,12 @@ class FightNotifier extends Notifier<FightView?> {
 
   Future<FightView> startBot(Fighter bot) =>
       _start('/v1/fights/bots/${bot.id}');
+
+  Future<FightView> startArena(Fighter rival) => startArenaWith(rival.id);
+
+  /// Реванш на арене: бой с тем, кто напал (если он ещё в окне рейтинга).
+  Future<FightView> startArenaWith(String userId) =>
+      _start('/v1/fights/arena/$userId');
 
   Future<FightView> startFriend(Fighter friend) =>
       _start('/v1/fights/users/${friend.id}');
@@ -158,6 +177,9 @@ class FightNotifier extends Notifier<FightView?> {
       ref.invalidate(serverFriendsProvider);
       ref.invalidate(serverLeagueProvider);
       ref.invalidate(seasonProvider);
+      ref.invalidate(arenaProvider);
+      ref.invalidate(arenaTopProvider);
+      ref.invalidate(serverAttacksProvider);
     }
     return state = next;
   }

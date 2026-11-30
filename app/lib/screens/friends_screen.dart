@@ -6,10 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../net/api_client.dart';
+import '../state/fight_state.dart';
 import '../state/account_state.dart';
 import '../state/server_game.dart';
 import '../game/duel.dart';
-import '../state/duel_state.dart';
 import '../theme.dart';
 import '../avatar/avatar_view.dart';
 import 'feed_screen.dart';
@@ -328,8 +328,14 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
                             : Theme.of(context).colorScheme.primary,
                       ),
                     ),
+                    // Арена: реванш тому, кто напал (не друг).
+                    if (a.arena && a.attackerId != null)
+                      TextButton(
+                        onPressed: () => _revenge(a.attackerId!),
+                        child: const Text('Реванш'),
+                      )
                     // Ответить тем же: бой с этим другом, если сегодня ещё не было.
-                    if (d?.friends
+                    else if (d?.friends
                             .where((f) => f.id == a.attackerId)
                             .firstOrNull
                         case final friend?
@@ -347,13 +353,25 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen> {
     );
   }
 
-  /// Ответ на атаку: сразу бой с напавшим другом.
-  Future<void> _answer(Fighter friend) async {
+  /// Ответ на атаку: сразу бой по раундам с напавшим другом.
+  Future<void> _answer(Fighter friend) =>
+      _fight(() => ref.read(fightProvider.notifier).startFriend(friend));
+
+  /// Реванш на арене: рейтинговый бой с тем, кто напал.
+  Future<void> _revenge(String userId) =>
+      _fight(() => ref.read(fightProvider.notifier).startArenaWith(userId));
+
+  Future<void> _fight(Future<Object?> Function() start) async {
     try {
-      await ref.read(duelProvider.notifier).fightFriendOnServer(friend);
-      if (mounted) context.go('/duels/battle');
+      await start();
+      if (mounted) context.go('/duels/fight');
     } on ApiException catch (e) {
-      showStatusError(e.message, network: e.isNetwork);
+      showStatusError(switch (e.status) {
+        409 when e.message.startsWith('Finish') =>
+          'Сначала доиграй начатый бой',
+        409 => 'Сегодня с ним уже был бой или бои на арене закончились',
+        _ => e.message,
+      }, network: e.isNetwork);
     }
   }
 

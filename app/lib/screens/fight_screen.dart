@@ -670,6 +670,28 @@ class _Result extends StatelessWidget {
                 Text('+${fight.coins ?? 0}', style: figureStyle(size: 17)),
               ],
             ),
+            if (fight.arenaRating case final rating?) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(LucideIcons.medal, size: 16, color: accent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Рейтинг арены $rating '
+                      '(${(fight.arenaChange ?? 0) >= 0 ? '+' : ''}${fight.arenaChange ?? 0})',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: (fight.arenaChange ?? 0) >= 0
+                            ? accent
+                            : AppColors.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             if (fight.ladderNote case final note?) ...[
               const SizedBox(height: 8),
               Row(

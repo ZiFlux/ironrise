@@ -237,6 +237,9 @@ typedef AttackOnMe = ({
   String? attackerId,
   bool attackerWon,
   DateTime at,
+
+  /// Напали на арене (не друг): ответить можно реваншем на арене.
+  bool arena,
 });
 
 final serverAttacksProvider = StreamProvider<List<AttackOnMe>>(
@@ -249,6 +252,7 @@ final serverAttacksProvider = StreamProvider<List<AttackOnMe>>(
           attackerId: a['attackerId'] as String?,
           attackerWon: a['attackerWon'] as bool,
           at: DateTime.parse(a['at'] as String).toLocal(),
+          arena: a['arena'] == true,
         ),
     ];
   }),
