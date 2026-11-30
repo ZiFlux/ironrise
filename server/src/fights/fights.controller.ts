@@ -20,6 +20,11 @@ export class FightsController {
     return this.fights.startBot(userId, botId.slice(0, 40));
   }
 
+  @Post('arena/:id')
+  startArena(@UserId() userId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.fights.startArena(userId, id);
+  }
+
   @Post('users/:id')
   startFriend(@UserId() userId: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.fights.startFriend(userId, id);

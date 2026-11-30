@@ -122,6 +122,9 @@ model Profile {
   notificationSettings Json @default("{}")
   /// Лига: 0 — бронзовая, 1 — серебряная, 2 — золотая (src/game/league.ts).
   leagueTier       Int       @default(0)
+  /// Рейтинг арены (Эло, src/game/arena.ts) и сколько рейтинговых боёв сыграно.
+  arenaRating      Int       @default(1000)
+  arenaFights      Int       @default(0)
   /// Сезон (src/game/season.ts): номер, очки и до какого уровня выданы награды дорожек.
   seasonNumber     Int       @default(0)
   seasonPoints     Int       @default(0)
@@ -150,6 +153,8 @@ model Profile {
   /// Оплаченный премиум до этой даты (оплаты пока нет).
   premiumUntil     DateTime?
   updatedAt        DateTime  @updatedAt
+
+  @@index([arenaRating])
 }
 
 /// 6 строк на пользователя. Уровень считается из xp.

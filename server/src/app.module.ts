@@ -1,3 +1,5 @@
+import { ArenaController } from './arena/arena.controller';
+import { ArenaService } from './arena/arena.service';
 import { DevController, devToolsEnabled } from './dev/dev.controller';
 import { Controller, Get, MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { RateLimitMiddleware } from './common/rate-limit.middleware';
@@ -49,11 +51,11 @@ const jwtSecret = () => {
   ],
   controllers: [
     LogsController, LegalController, AdminController,
-    HealthController, AuthController, WorkoutsController, EconomyController, SocialController, FightsController, WellbeingController, PushController, NotificationsController, JointController,
+    HealthController, AuthController, WorkoutsController, EconomyController, SocialController, FightsController, WellbeingController, PushController, NotificationsController, JointController, ArenaController,
     // Только на сервере разработки: выдача монет и прочие инструменты.
     ...(devToolsEnabled ? [DevController] : []),
   ],
-  providers: [PrismaService, AuthService, AuthGuard, HeroService, WorkoutsService, AntiCheatService, EconomyService, SocialService, FightsService, PushService, JointService, LogRetention, NickModerator],
+  providers: [PrismaService, AuthService, AuthGuard, HeroService, WorkoutsService, AntiCheatService, EconomyService, SocialService, FightsService, ArenaService, PushService, JointService, LogRetention, NickModerator],
 })
 export class AppModule implements NestModule {
   /** Ограничение частоты: перебор паролей и заваливание запросами (common/rate-limit.ts). */

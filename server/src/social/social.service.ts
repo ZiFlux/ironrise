@@ -25,7 +25,7 @@ const isFemale = (appearance: unknown) =>
   typeof appearance === 'object' && appearance !== null && (appearance as { sex?: unknown }).sex === 'female';
 
 /** Снимок для боя: уровни, серия и образ на момент дуэли (PLAN 1, принцип 3). */
-const snapshotOf = (userId: string, h: HeroState) => ({
+export const snapshotOf = (userId: string, h: HeroState) => ({
   id: userId,
   name: h.nickname,
   levels: h.levels,
@@ -239,7 +239,8 @@ export class SocialService {
   async attacksOnMe(userId: string) {
     const since = new Date(Date.now() - 7 * 86_400_000);
     const duels = await this.db.duel.findMany({
-      where: { opponentKind: 'user', opponentId: userId, createdAt: { gte: since }, finished: true },
+      // С друзьями и на арене: на арене напавшему можно ответить реваншем.
+      where: { opponentKind: { in: ['user', 'arena'] }, opponentId: userId, createdAt: { gte: since }, finished: true },
       include: { attacker: { select: { profile: { select: { nickname: true } } } } },
       orderBy: { createdAt: 'desc' },
       take: 20,
@@ -251,6 +252,7 @@ export class SocialService {
       powerA: d.powerA,
       powerD: d.powerD,
       at: d.createdAt,
+      arena: d.opponentKind === 'arena',
     }));
   }
 

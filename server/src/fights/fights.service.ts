@@ -29,6 +29,7 @@ import { Prisma } from '../generated/prisma/client';
 import { HeroService } from '../hero/hero.service';
 import { PrismaService } from '../prisma.service';
 import { SocialService } from '../social/social.service';
+import { ArenaService } from '../arena/arena.service';
 
 /** Цепочка на раунд или «Авто» — за игрока выбирает ИИ. */
 export const RoundSchema = z.union([
@@ -49,6 +50,7 @@ export class FightsService {
     private readonly hero: HeroService,
     private readonly economy: EconomyService,
     private readonly social: SocialService,
+    private readonly arena: ArenaService,
   ) {}
 
   /** Правила для экрана: сколько раундов и шагов, ограничения цепочки. */
@@ -75,6 +77,16 @@ export class FightsService {
       await this.closeOpen(tx, userId);
       const { day, attacker, defender } = await this.social.prepareFriendFight(tx, userId, friendId);
       return this.create(tx, userId, { kind: 'user', opponentId: friendId, day, attacker, defender });
+    });
+  }
+
+  /** Рейтинговый бой на арене со слепком живого игрока (docs/DUELS_2.md, А). */
+  startArena(userId: string, opponentId: string) {
+    return this.db.$transaction(async (tx) => {
+      await lockProfile(tx, userId);
+      await this.closeOpen(tx, userId);
+      const { day, attacker, defender } = await this.arena.prepare(tx, userId, opponentId);
+      return this.create(tx, userId, { kind: 'arena', opponentId, day, attacker, defender });
     });
   }
 
@@ -122,7 +134,7 @@ export class FightsService {
   private async create(
     tx: Tx,
     userId: string,
-    f: { kind: 'bot' | 'user'; opponentId: string; day: string; attacker: FighterSnapshot; defender: FighterSnapshot },
+    f: { kind: 'bot' | 'user' | 'arena'; opponentId: string; day: string; attacker: FighterSnapshot; defender: FighterSnapshot },
   ) {
     const seed = Math.floor(Math.random() * 2 ** 31);
     const state = startCombat(f.attacker, f.defender, seed);
@@ -188,6 +200,17 @@ export class FightsService {
         const r = await this.economy.settleBotFight(tx, userId, { botId: duel.opponentId, won, repeat, duelId: duel.id });
         coins = r.coins;
         settled = { ...r, repeat };
+      } else if (duel.opponentKind === 'arena') {
+        const r = await this.arena.settle(tx, userId, {
+          opponentId: duel.opponentId,
+          won,
+          duelId: duel.id,
+          seed: duel.seed,
+          a: duel.snapshotA as unknown as FighterSnapshot,
+          d: duel.snapshotD as unknown as FighterSnapshot,
+        });
+        coins = r.coins;
+        settled = r;
       } else {
         const name = (duel.snapshotA as unknown as FighterSnapshot).name;
         const r = await this.social.settleFriendFight(tx, userId, {
