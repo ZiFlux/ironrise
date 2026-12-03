@@ -24,6 +24,8 @@ import 'local_data.dart';
 import 'providers.dart';
 import 'season_state.dart';
 import 'server_game.dart';
+import 'training_backup.dart';
+import 'wellbeing_consent.dart';
 
 const _outboxKey = 'outbox_v1';
 const _emailKey = 'account_email';
@@ -572,12 +574,31 @@ class AccountNotifier extends Notifier<AccountState> {
   }
 
   Future<void> _signedIn(String email, Map<String, dynamic> tokens) async {
+    email = email.toLowerCase();
     await _api.tokens.save(tokens);
-    await ref.read(prefsProvider).setString(_emailKey, email.toLowerCase());
-    state = state.copyWith(email: email.toLowerCase(), clearError: true);
+    await ref.read(prefsProvider).setString(_emailKey, email);
+    state = state.copyWith(email: email, clearError: true);
     await ref.read(banProvider.notifier).clear();
     if (state.autoSync) _startAutoTimer();
+    try {
+      final me = await _api.get('/v1/me');
+      // Вошли без героя на телефоне — собрать его из аккаунта (п. 153).
+      if (ref.read(heroProvider) == null) {
+        await ref.read(heroProvider.notifier).createFromServer(me);
+      }
+      // Согласия, данные раньше в аккаунте, не переспрашиваем на новом телефоне.
+      await ref
+          .read(healthConsentProvider.notifier)
+          .adoptFromServer(me['healthConsent'] == true);
+      await ref
+          .read(wellbeingConsentProvider.notifier)
+          .syncAfterLogin(me['wellbeingConsent'] == true);
+    } on ApiException catch (e) {
+      AppLog.warn('after sign-in: ${e.message}');
+    }
     await ref.read(healthConsentProvider.notifier).pushToServer();
+    // Программа, рабочие веса, рекорды — из копии на сервере (п. 153).
+    await ref.read(trainingBackupProvider).afterLogin(email);
     await sync();
     await setupPush(ref, _api);
   }
@@ -589,6 +610,10 @@ class AccountNotifier extends Notifier<AccountState> {
       try {
         await sync(reason: SyncReason.manual);
       } catch (_) {}
+    }
+    // И свежие правки программы — в копию на сервере (п. 153).
+    if (state.email case final email?) {
+      await ref.read(trainingBackupProvider).sync(email, null);
     }
     await unregisterPush(_api);
     final refresh = await _api.tokens.readRefresh();
@@ -709,6 +734,10 @@ class AccountNotifier extends Notifier<AccountState> {
         heroChanged = key != _lastMe;
         _lastMe = key;
         await ref.read(heroProvider.notifier).applyServer(me);
+        // Копия прогресса тренировок: отправить правки или забрать с другого телефона.
+        await ref
+            .read(trainingBackupProvider)
+            .sync(state.email!, me['trainingStateAt'] as String?);
       }
       // Герой на сервере изменился (тренировка, бой, награда) — боты дня, лига,
       // ауры и очки сезона тоже: сверяем их. Не изменился (таймер, сворачивание) —

@@ -62,6 +62,21 @@ class HealthConsentNotifier extends Notifier<HealthConsent> {
     await pushToServer();
   }
 
+  /// Вход на новом телефоне: на телефоне не спрашивали — берём ответ, данный
+  /// раньше в аккаунте, и не переспрашиваем. На сервер не шлём — он там уже есть.
+  /// Согласия в аккаунте нет — вопрос остаётся (ConsentPrompt спросит).
+  Future<void> adoptFromServer(bool granted) async {
+    if (state.asked || !granted) return;
+    state = HealthConsent(
+      granted: granted,
+      at: DateTime.now(),
+      policyVersion: privacyPolicyUpdated,
+    );
+    await ref
+        .read(prefsProvider)
+        .setString(_consentKey, jsonEncode(state.toJson()));
+  }
+
   /// Отправить согласие на сервер (после входа или изменения). Нет сети — не страшно:
   /// повторим при следующем входе или изменении, а без согласия на сервере пульс просто не учтётся.
   Future<void> pushToServer() async {

@@ -35,6 +35,20 @@ class WellbeingConsentNotifier extends Notifier<bool?> {
     }
   }
 
+  /// Вход: на телефоне не спрашивали — ответ из аккаунта; спрашивали (например,
+  /// в онбординге до регистрации) — сообщить серверу.
+  Future<void> syncAfterLogin(bool onServer) async {
+    final local = state;
+    if (local == null) {
+      // Согласия в аккаунте нет — не записываем отказ: карточка спросит сама.
+      if (!onServer) return;
+      state = true;
+      await ref.read(prefsProvider).setBool(_key, true);
+    } else if (local != onServer) {
+      await set(local);
+    }
+  }
+
   /// Отправить ответ, если согласие дано и есть аккаунт. Ошибки не мешают тренировке.
   Future<void> report({
     required Feeling feeling,

@@ -62,6 +62,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       final onOnboarding = state.matchedLocation == '/onboarding';
       // Политику можно открыть до создания героя — из онбординга.
       if (state.matchedLocation == '/privacy') return null;
+      // Вход и регистрация с первого экрана — тоже до героя (п. 153).
+      if (state.matchedLocation == '/start-account') return null;
       if (!hasHero && !onOnboarding) return '/onboarding';
       if (hasHero && onOnboarding) return '/';
       return null;
@@ -69,6 +71,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: '/privacy', builder: (_, _) => const PrivacyScreen()),
+      // Первый запуск: «Войти» (login=1) или аккаунт после онбординга; next — куда дальше.
+      GoRoute(
+        path: '/start-account',
+        builder: (_, state) => AccountScreen(
+          login: state.uri.queryParameters['login'] == '1',
+          next: state.uri.queryParameters['next'] ?? '/',
+          skippable: state.uri.queryParameters['skip'] == '1',
+        ),
+      ),
       GoRoute(path: '/entry-test', builder: (_, _) => const EntryTestScreen()),
       GoRoute(path: '/feed', builder: (_, _) => const FeedScreen()),
       GoRoute(

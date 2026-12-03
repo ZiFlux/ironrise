@@ -16,6 +16,7 @@ import '../state/program_state.dart';
 import '../state/providers.dart';
 import '../state/consent_state.dart';
 import '../state/entry_test_state.dart';
+import '../state/wellbeing_consent.dart';
 import '../theme.dart';
 import '../widgets/info_bubble.dart';
 import '../widgets/consent_prompt.dart';
@@ -41,6 +42,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   /// Согласие на пульс необязательно: без него тренировки идут без проверки.
   bool _pulseConsent = false;
+
+  /// Отправлять ответы о самочувствии — своё согласие, тоже необязательно.
+  bool _wellbeingConsent = false;
   final _nickname = TextEditingController();
   AvatarSex _avatarSex = AvatarSex.male;
   Goal? _goal;
@@ -110,17 +114,28 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final consent = ref.read(healthConsentProvider.notifier);
     final prefs = ref.read(prefsProvider);
     final heroes = ref.read(heroProvider.notifier);
+    final wellbeing = ref.read(wellbeingConsentProvider.notifier);
     final signedIn = ref.read(accountProvider).signedIn;
     final api = ref.read(apiProvider);
     await program.setEquipment(_equipment);
     await consent.set(_pulseConsent);
+    await wellbeing.set(_wellbeingConsent);
     // Риск по здоровью — входную тренировку не предлагаем (TRAINING_SYSTEM.md 13.3).
     await prefs.setBool(healthRiskKey, _healthRisks.isNotEmpty);
     await heroes.save(hero);
     if (signedIn) await _renameOnServer(api, hero.nickname);
     if (!mounted) return;
     // Сразу предлагаем входную тренировку: план по силам (п. 116). Можно отложить.
-    context.go(_healthRisks.isEmpty ? '/entry-test' : '/');
+    final next = _healthRisks.isEmpty ? '/entry-test' : '/';
+    // Без аккаунта — сначала сохранить героя на сервере (п. 153), можно «Позже».
+    context.go(
+      signedIn
+          ? next
+          : Uri(
+              path: '/start-account',
+              queryParameters: {'next': next, 'skip': '1'},
+            ).toString(),
+    );
   }
 
   /// Героя создали заново, а аккаунт остался: ник — на сервер (первая смена бесплатна).
@@ -273,6 +288,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         controlAffinity: ListTileControlAffinity.leading,
         contentPadding: EdgeInsets.zero,
       ),
+      // Отдельная галочка: самочувствие — тоже данные о здоровье (п. 81).
+      CheckboxListTile(
+        value: _wellbeingConsent,
+        onChanged: (v) => setState(() => _wellbeingConsent = v ?? false),
+        title: const Text(wellbeingConsentTitle),
+        subtitle: const Text(
+          'Необязательно. $wellbeingConsentDetails',
+          style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+        ),
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: EdgeInsets.zero,
+      ),
       const SizedBox(height: 8),
       const Text(
         'Продолжая, ты соглашаешься с обработкой данных о тренировках '
@@ -286,6 +313,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           onPressed: () => context.push('/privacy'),
           child: const Text('Политика конфиденциальности'),
         ),
+      ),
+      const SizedBox(height: 8),
+      // Уже есть аккаунт — войти и сразу продолжить со своими данными (п. 153).
+      OutlinedButton.icon(
+        onPressed: () => context.push('/start-account?login=1&next=/'),
+        icon: const Icon(LucideIcons.logIn, size: 18),
+        label: const Text('Уже есть аккаунт? Войти'),
       ),
     ],
   );

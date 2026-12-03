@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../game/nickname.dart';
 import '../net/api_client.dart';
 import '../state/account_state.dart';
+import '../state/providers.dart';
 import '../theme.dart';
 import '../widgets/format.dart';
 import '../widgets/sign_up_card.dart';
@@ -15,19 +16,41 @@ import '../widgets/status_toast.dart';
 
 /// Аккаунт: регистрация, вход и состояние синхронизации тренировок.
 class AccountScreen extends ConsumerWidget {
-  const AccountScreen({super.key, this.login = false});
+  const AccountScreen({
+    super.key,
+    this.login = false,
+    this.next,
+    this.skippable = false,
+  });
 
   /// Открыть сразу на «Войти», а не на «Регистрации».
   final bool login;
 
+  /// Первый запуск (п. 153): после входа или регистрации — сюда.
+  final String? next;
+
+  /// Аккаунт после онбординга можно отложить («Позже»).
+  final bool skippable;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountProvider);
+    final next = this.next;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Аккаунт'))),
-      body: account.signedIn
+      appBar: AppBar(
+        title: Text(tr('Аккаунт')),
+        automaticallyImplyLeading: !skippable,
+        actions: [
+          if (skippable && next != null)
+            TextButton(
+              onPressed: () => context.go(next),
+              child: Text(tr('Позже')),
+            ),
+        ],
+      ),
+      body: account.signedIn && next == null
           ? _SignedIn(account: account)
-          : _SignInForm(account: account, login: login),
+          : _SignInForm(account: account, login: login, next: next),
     );
   }
 }
@@ -182,9 +205,10 @@ class _SignedIn extends ConsumerWidget {
 }
 
 class _SignInForm extends ConsumerStatefulWidget {
-  const _SignInForm({required this.account, this.login = false});
+  const _SignInForm({required this.account, this.login = false, this.next});
 
   final bool login;
+  final String? next;
 
   final AccountState account;
 
@@ -228,6 +252,20 @@ class _SignInFormState extends ConsumerState<_SignInForm> {
       _register
           ? await notifier.register(email, password)
           : await notifier.login(email, password);
+      // Первый запуск: вошли — сразу в приложение с данными с сервера (п. 153).
+      final next = widget.next;
+      if (next != null && mounted && ref.read(accountProvider).signedIn) {
+        if (ref.read(heroProvider) == null) {
+          setState(
+            () => _error = tr(
+              'Не удалось загрузить героя. Проверь интернет и попробуй ещё раз',
+            ),
+          );
+          await notifier.logout();
+          return;
+        }
+        context.go(next);
+      }
     } on ApiException catch (e) {
       setState(
         () => _error = switch (e.status) {
@@ -374,10 +412,13 @@ class _SignInFormState extends ConsumerState<_SignInForm> {
               style: const TextStyle(color: AppColors.textSecondary),
             ),
             TextButton(
-              onPressed: () => setState(() {
-                _register = !_register;
-                _error = null;
-              }),
+              // С первого экрана без героя: регистрация — через создание героя.
+              onPressed: () => !_register && ref.read(heroProvider) == null
+                  ? context.pop()
+                  : setState(() {
+                      _register = !_register;
+                      _error = null;
+                    }),
               style: TextButton.styleFrom(foregroundColor: accent),
               child: Text(_register ? tr('Войти') : tr('Создать')),
             ),

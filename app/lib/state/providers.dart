@@ -63,6 +63,37 @@ class HeroNotifier extends Notifier<HeroProfile?> {
     await save(lock ? _withLockedStart(h, look) : h.copyWith(look: look));
   }
 
+  /// Вход на телефоне без героя (новый телефон, стёрли данные, «Войти» на
+  /// первом экране): герой собирается из аккаунта на сервере. Опыт, вещи и
+  /// образ доносит applyServer, программу и рабочие веса — копия прогресса (п. 153).
+  Future<void> createFromServer(Map<String, dynamic> me) async {
+    var sex = AvatarSex.male;
+    try {
+      sex = AvatarLook.fromJson(
+        Map<String, dynamic>.from(me['appearance'] as Map),
+      ).sex;
+    } catch (_) {}
+    final format =
+        TrainingFormat.values.asNameMap()[me['trainingFormat']] ??
+        TrainingFormat.fullBody;
+    await save(
+      HeroProfile.create(
+        nickname: me['nickname'] as String? ?? 'Герой',
+        goal: Goal.values.asNameMap()[me['goal']] ?? Goal.values.first,
+        format: format,
+        trainingDays:
+            (me['scheduleDays'] as List?)?.cast<int>() ??
+            [...format.defaultDays],
+        body: BodyStats(
+          age: (me['age'] as num?)?.toInt(),
+          restingHeartRate: (me['restingHr'] as num?)?.toInt(),
+        ),
+        avatarSex: sex,
+      ),
+    );
+    await applyServer(me);
+  }
+
   Future<void> save(HeroProfile hero) async {
     // Синхронизация каждые 5 минут обычно приносит то же самое: без изменений
     // не трогаем состояние — иначе перестраивались бы все вкладки с аватарами.
