@@ -22,6 +22,7 @@ import '../widgets/info_bubble.dart';
 import '../widgets/consent_prompt.dart';
 import '../widgets/schedule_picker.dart';
 import '../widgets/goals_picker.dart';
+import '../widgets/honest_play_dialog.dart';
 import '../widgets/logo_mark.dart';
 import '../widgets/status_toast.dart';
 
@@ -45,6 +46,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   /// Отправлять ответы о самочувствии — своё согласие, тоже необязательно.
   bool _wellbeingConsent = false;
+
+  /// «Честная игра» принята (п. 159): окно — один раз, на выходе с первого шага.
+  bool _honestPlay = false;
   final _nickname = TextEditingController();
   AvatarSex _avatarSex = AvatarSex.male;
   Goal? _goal;
@@ -84,6 +88,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Future<void> _next() async {
     FocusScope.of(context).unfocus();
+    if (_step == 0 && !_honestPlay) {
+      if (!await showHonestPlayDialog(context) || !mounted) return;
+      setState(() => _honestPlay = true);
+    }
     if (_step < _stepCount - 1) {
       setState(() => _step++);
       await _pages.animateToPage(
@@ -126,7 +134,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (signedIn) await _renameOnServer(api, hero.nickname);
     if (!mounted) return;
     // Сразу предлагаем входную тренировку: план по силам (п. 116). Можно отложить.
-    final next = _healthRisks.isEmpty ? '/entry-test' : '/';
+    // В зале — первая тренировка-оценка с весами (п. 158), дома — тест без инвентаря.
+    final next = _healthRisks.isNotEmpty
+        ? '/'
+        : _equipment == Equipment.gym
+        ? '/gym-test'
+        : '/entry-test';
     // Без аккаунта — сначала сохранить героя на сервере (п. 153), можно «Позже».
     context.go(
       signedIn
