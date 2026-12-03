@@ -156,6 +156,8 @@ const _upper = _DayTemplate('U', 'Верх', [
   _Slot('triceps', 2),
   _Slot('rear_delts', 3),
   _Slot('chest_fly', 3, _fly),
+  // Опытным, у кого влезает больше упражнений: плечелучевая и предплечья (п. 154).
+  _Slot('forearms', 3),
 ]);
 
 const _lower = _DayTemplate('L', 'Низ', [
