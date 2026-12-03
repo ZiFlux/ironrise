@@ -106,15 +106,15 @@ class SettingsScreen extends ConsumerWidget {
                         ref.read(weightUnitProvider.notifier).set(s.first),
                   ),
                 ),
-                // Средним — попробовать ритм опытных: силовые и разгрузочные.
+                // Средним — попробовать периодизацию опытных: волна недель.
                 if (trainingLevelOf(hero, ref.watch(programProvider)) ==
                     TrainingLevel.intermediate) ...[
                   const Divider(height: 1),
                   SwitchListTile(
-                    title: Text(tr('Ритм опытных')),
+                    title: Text(tr('Периодизация')),
                     subtitle: Text(
                       tr(
-                        'Каждая 4-я тренировка — силовая (тяжелее обычной), каждая 5-я неделя — разгрузочная',
+                        'Недели по кругу: средняя, тяжёлая (вес больше, повторов меньше) и лёгкая — для восстановления',
                       ),
                       style: TextStyle(
                         fontSize: 13,

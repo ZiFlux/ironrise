@@ -2,6 +2,12 @@
 /// Ключи — ровно те строки, что стоят в tr('…') (подстановки {имя} сохраняются).
 /// Проверка, что ничего не пропущено: test/l10n_test.dart.
 const en = <String, String>{
+  'Позже': 'Later',
+  'Единица веса': 'Weight unit',
+  'Веса снарядов в тренировке и статистике':
+      'Equipment weights in workouts and stats',
+  'Не удалось загрузить героя. Проверь интернет и попробуй ещё раз':
+      'Could not load the hero. Check your connection and try again',
   'Герой': 'Hero',
   'Тренировка': 'Workout',
   'Дуэли': 'Duels',
@@ -12,7 +18,8 @@ const en = <String, String>{
   'Синхронизация — с аккаунтом. Войди в профиле':
       'Sync needs an account. Sign in from Profile',
   'Синхронизировано': 'Synced',
-  'Нет связи с сервером — показаны сохранённые данные': 'No connection to the server — showing saved data',
+  'Нет связи с сервером — показаны сохранённые данные':
+      'No connection to the server — showing saved data',
   'Повторить': 'Retry',
   'Аккаунт': 'Account',
   'Синхронизация…': 'Syncing…',
@@ -99,9 +106,8 @@ const en = <String, String>{
   'Настройки': 'Settings',
   'Тренировки': 'Training',
   'Где тренируешься': 'Where you train',
-  'Ритм опытных': 'Advanced rhythm',
-  'Каждая 4-я тренировка — силовая (тяжелее обычной), каждая 5-я неделя — разгрузочная':
-      'Every 4th workout is heavy, after 4 weeks — a deload week',
+  'Периодизация': 'Periodization',
+  'Недели по кругу: средняя, тяжёлая (вес больше, повторов меньше) и лёгкая — для восстановления': 'Weeks in a wave: medium, heavy (more weight, fewer reps) and light for recovery',
   'Тренировки в календарь': 'Workouts to calendar',
   'Событие с временем начала и конца — видно и на часах':
       'An event with start and end time — visible on the watch too',

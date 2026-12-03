@@ -235,7 +235,7 @@ class _StartView extends ConsumerWidget {
     final notes = [
       if (rhythm) '${adapted.variant.label}: ${adapted.variant.description}',
       if (rhythm && untilDeload > 0)
-        'До разгрузочной недели — ${workoutsWord(untilDeload)}',
+        'До лёгкой недели — ${workoutsWord(untilDeload)}',
       ?_splitLine(program, ref.watch(heroProvider)),
       if (adapted.eased) 'План облегчён: на подход меньше',
       if (adapted.boosted) 'План усилен: на подход больше',
@@ -357,7 +357,7 @@ class _StartView extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                              // Ритм опытных: вид тренировки можно поменять на сегодня.
+                              // Периодизация: неделю волны можно поменять на сегодня.
                               if (rhythm)
                                 Padding(
                                   padding: const EdgeInsets.fromLTRB(

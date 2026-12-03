@@ -51,7 +51,7 @@ class PlannedExercise {
   final int repsMax;
   final int repsInReserve;
 
-  /// Вес от рабочего: силовая ×1,15, разгрузочная ×0,7 (workout_variant.dart).
+  /// Вес от рабочего: тяжёлая неделя ×1,05, лёгкая ×0,85 (workout_variant.dart).
   /// Такие тренировки рабочий вес не меняют.
   final double weightFactor;
 
@@ -216,7 +216,7 @@ class DoubleProgression {
 
     if (sets.isEmpty) return change(current, ProgressKind.hold);
     final exercise = plan.exercise;
-    // Силовая и разгрузочная рабочий вес не двигают; первый подбор веса —
+    // Тяжёлая и лёгкая недели рабочий вес не двигают; первый подбор веса —
     // пересчитываем к обычному.
     if (plan.weightFactor != 1) {
       if (exercise.usesWeight && current.isCalibrating) {
