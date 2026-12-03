@@ -58,9 +58,11 @@ class SetEffortAnalysis {
   /// Постоянная спада пульса на отдыхе у этого человека в этой тренировке.
   final Duration recoveryTau;
 
-  /// Пик ищем от 60 с до записи и до 20 с после (пульс догоняет нагрузку).
+  /// Пик ищем от 60 с до записи и до 45 с после: в тяжёлых подходах с
+  /// задержкой дыхания (присед, становая, планка) пульс растёт уже после того,
+  /// как снаряд отпустили, — и ещё 10–15 с догоняет датчик часов (п. 160).
   static const peakBefore = Duration(seconds: 60);
-  static const peakAfter = Duration(seconds: 20);
+  static const peakAfter = Duration(seconds: 45);
 
   /// Подъём меньше — пульс на подход не отреагировал.
   static const flatRise = 6;

@@ -12,7 +12,7 @@ typedef SetPulse = ({
   /// Секунд отдыха перед подходом (от прошлого подхода); у первого — null.
   int? rest,
 
-  /// Пик пульса в окне подхода: за 60 с до записи и 20 с после.
+  /// Пик пульса в окне подхода: за 60 с до записи и 45 с после.
   int? peak,
 
   /// Минимум пульса на отдыхе перед подходом (после прошлого пика).
@@ -34,7 +34,12 @@ List<(String exerciseId, int index, SetPulse)> setPulses({
   final out = <(String, int, SetPulse)>[];
   DateTime? previous;
   for (final s in sets) {
-    final from = s.at.subtract(SetEffortAnalysis.peakBefore);
+    // Окно пика не залезает на хвост прошлого подхода (как в SetEffortAnalysis).
+    var from = s.at.subtract(SetEffortAnalysis.peakBefore);
+    final afterPrevious = previous?.add(SetEffortAnalysis.peakAfter);
+    if (afterPrevious != null && afterPrevious.isAfter(from)) {
+      from = afterPrevious;
+    }
     final to = s.at.add(SetEffortAnalysis.peakAfter);
     int? maxIn(DateTime a, DateTime b) {
       int? m;
@@ -56,6 +61,7 @@ List<(String exerciseId, int index, SetPulse)> setPulses({
 
     // Отдых — от конца окна прошлого подхода до начала окна этого.
     final restFrom = previous?.add(SetEffortAnalysis.peakAfter);
+    final restTo = s.at.subtract(SetEffortAnalysis.peakBefore ~/ 2);
     out.add((
       s.id,
       s.index,
@@ -65,9 +71,9 @@ List<(String exerciseId, int index, SetPulse)> setPulses({
             ? null
             : s.at.difference(previous).inSeconds.clamp(0, 86400),
         peak: maxIn(from, to),
-        base: restFrom == null || !restFrom.isBefore(from)
+        base: restFrom == null || !restFrom.isBefore(restTo)
             ? null
-            : minIn(restFrom, from),
+            : minIn(restFrom, restTo),
       ),
     ));
     previous = s.at;
