@@ -222,7 +222,7 @@ describe('напоминание о серии', () => {
   });
 });
 
-import { dailyReminderDue, parseSettings } from '../src/push/settings';
+import { dailyReminderDue, parseSettings, readCutoff } from '../src/push/settings';
 
 describe('настройки уведомлений', () => {
   it('по умолчанию всё включено, напоминание в 19', () => {
@@ -1096,5 +1096,12 @@ describe('аудит п. 130: лимиты на журнал без входа �
     expect(v[60]).toBeGreaterThan(0);
     const a = Array.from({ length: 61 }, () => rateLimitVerdict('/v1/admin/api/stats', 'GET', '10.0.0.79'));
     expect(a[60]).toBeGreaterThan(0);
+  });
+});
+
+describe('лента уведомлений: прочитанные живут 3 часа', () => {
+  it('граница — ровно 3 часа назад', () => {
+    const now = new Date('2026-12-03T12:00:00Z');
+    expect(readCutoff(now).toISOString()).toBe('2026-12-03T09:00:00.000Z');
   });
 });

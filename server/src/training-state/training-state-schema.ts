@@ -12,6 +12,7 @@ export const TRAINING_STATE_SECTIONS = [
   'program',
   'records',
   'entryTests',
+  'gymTests',
   'log',
   'favorites',
   'rest',

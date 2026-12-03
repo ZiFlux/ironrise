@@ -30,7 +30,7 @@ export class WorkoutsController {
     return this.workouts.cardioNorms(userId);
   }
 
-  /** Откатить только что завершённую тренировку (5 минут), чтобы продолжить её. */
+  /** Откатить только что завершённую тренировку (3 минуты, один раз), чтобы продолжить её. */
   @Post('workouts/undo')
   @HttpCode(200)
   undo(@UserId() userId: string, @Body(new ZodPipe(UndoSchema)) body: z.infer<typeof UndoSchema>) {

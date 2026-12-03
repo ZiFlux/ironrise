@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { localDay } from '../common/day';
 import { isStreakAtRisk } from '../game/streak';
 import { PrismaService } from '../prisma.service';
-import { DAILY_ACTIVE_DAYS, dailyReminderDue, DUELS_AFTER_MORNING_HOURS, habitHour, NotificationType, parseSettings } from './settings';
+import { DAILY_ACTIVE_DAYS, dailyReminderDue, DUELS_AFTER_MORNING_HOURS, habitHour, NotificationType, parseSettings, readCutoff } from './settings';
 
 interface ServiceAccount {
   project_id: string;
@@ -42,6 +42,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       void this.remindStreaks().catch((e) => this.log.warn(String(e)));
       void this.remindDaily().catch((e) => this.log.warn(String(e)));
       void this.remindTraining().catch((e) => this.log.warn(String(e)));
+      void this.pruneRead().catch((e) => this.log.warn(String(e)));
     }, REMINDER_EVERY_MS);
     const path = process.env.FIREBASE_SERVICE_ACCOUNT;
     if (!path) {
@@ -58,6 +59,12 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
 
   onModuleDestroy() {
     if (this.timer) clearInterval(this.timer);
+  }
+
+  /** Удаляет уведомления, прочитанные больше 3 часов назад. */
+  async pruneRead(now = new Date()): Promise<number> {
+    const { count } = await this.db.notification.deleteMany({ where: { readAt: { lt: readCutoff(now) } } });
+    return count;
   }
 
   async register(userId: string, token: string, platform: string) {

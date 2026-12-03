@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AuthGuard, UserId } from '../auth/auth.guard';
 import { ZodPipe } from '../common/zod';
 import { PrismaService } from '../prisma.service';
-import { parseSettings, SettingsSchema } from './settings';
+import { parseSettings, readCutoff, SettingsSchema } from './settings';
 
 const ReadSchema = z.object({
   /** Не указаны — прочитать все. */
@@ -20,7 +20,8 @@ export class NotificationsController {
   async list(@UserId() userId: string) {
     const [items, unread] = await Promise.all([
       this.db.notification.findMany({
-        where: { userId },
+        // Прочитанные больше 3 часов назад не показываем: их удалит PushService.
+        where: { userId, OR: [{ readAt: null }, { readAt: { gte: readCutoff(new Date()) } }] },
         orderBy: { createdAt: 'desc' },
         take: 50,
         select: { id: true, type: true, title: true, body: true, screen: true, readAt: true, createdAt: true },

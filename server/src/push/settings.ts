@@ -43,6 +43,12 @@ export const habitHour = (startHours: number[]): number | null => {
 
 /** Ежедневные напоминания — только тем, кто тренировался за последние 14 дней. */
 export const DAILY_ACTIVE_DAYS = 14;
+
+/** Прочитанное уведомление живёт в ленте 3 часа, потом удаляется (п. 158). */
+export const READ_KEEP_MS = 3 * 3_600_000;
+
+/** Граница: прочитанные раньше неё скрываются и удаляются. */
+export const readCutoff = (now: Date): Date => new Date(now.getTime() - READ_KEEP_MS);
 /** Новые дуэли напоминаем позже совета, чтобы не слать два пуша сразу. */
 export const DUELS_AFTER_MORNING_HOURS = 4;
 
