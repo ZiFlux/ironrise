@@ -47,11 +47,14 @@ final warmupVolumeProvider =
       WarmupVolumeNotifier.new,
     );
 
-/// Только что завершённая тренировка: что было до неё — чтобы вернуться (5 минут).
+/// Только что завершённая тренировка: что было до неё — чтобы вернуться (3 минуты, один раз).
 const _undoKey = 'workout_undo_v1';
 
 /// Сколько после «Завершить» можно вернуться к тренировке (сервер даёт с запасом).
-const workoutUndoWindow = Duration(minutes: 5);
+const workoutUndoWindow = Duration(minutes: 3);
+
+/// Тренировку уже возвращали (начало сессии): второй раз «Вернуться» не даём (п. 161).
+const _resumedKey = 'workout_resumed_v1';
 
 /// Что меняет завершение тренировки на телефоне: герой, план, рекорды, журнал.
 const _undoPrefs = ['hero_v1', 'program_v1', 'records_v1', 'training_log_v1'];
@@ -346,15 +349,23 @@ class WorkoutNotifier extends Notifier<WorkoutSession?> {
           ),
         );
     _save(null);
-    await prefs.setString(
-      _undoKey,
-      jsonEncode({
-        'at': finishedAt.toIso8601String(),
-        'clientId': clientId,
-        'session': session.toJson(),
-        'prefs': before,
-      }),
-    );
+    // Вернуться можно один раз: уже возвращённую тренировку завершаем насовсем.
+    final resumedOnce =
+        prefs.getString(_resumedKey) == session.startedAt.toIso8601String();
+    await prefs.remove(_resumedKey);
+    if (resumedOnce) {
+      await prefs.remove(_undoKey);
+    } else {
+      await prefs.setString(
+        _undoKey,
+        jsonEncode({
+          'at': finishedAt.toIso8601String(),
+          'clientId': clientId,
+          'session': session.toJson(),
+          'prefs': before,
+        }),
+      );
+    }
     // Не ждём сети: итог уже на экране, отправка идёт в фоне.
     ref
         .read(accountProvider.notifier)
@@ -389,7 +400,7 @@ class WorkoutNotifier extends Notifier<WorkoutSession?> {
     final prefs = ref.read(prefsProvider);
     if (undo == null || undoLeft() == null || state != null) {
       await prefs.remove(_undoKey);
-      return 'Вернуться можно только в первые 5 минут';
+      return 'Вернуться можно один раз и только в первые 3 минуты';
     }
     final clientId = undo['clientId'] as String;
     final account = ref.read(accountProvider.notifier);
@@ -403,7 +414,7 @@ class WorkoutNotifier extends Notifier<WorkoutSession?> {
         serverHero = Map<String, dynamic>.from(r['hero'] as Map);
       } on ApiException catch (e) {
         if (e.isNetwork) return 'Тренировка уже на сервере — нужна сеть';
-        if (e.status == 409) return 'Прошло больше 5 минут';
+        if (e.status == 409) return 'Прошло больше 3 минут';
         if (e.status == 404)
           return 'Тренировка ещё отправляется — попробуй через пару секунд';
         return e.message;
@@ -423,11 +434,11 @@ class WorkoutNotifier extends Notifier<WorkoutSession?> {
       await ref.read(heroProvider.notifier).applyServer(serverHero);
     }
     await prefs.remove(_undoKey);
-    _save(
-      WorkoutSession.fromJson(
-        Map<String, dynamic>.from(undo['session'] as Map),
-      ),
+    final session = WorkoutSession.fromJson(
+      Map<String, dynamic>.from(undo['session'] as Map),
     );
+    await prefs.setString(_resumedKey, session.startedAt.toIso8601String());
+    _save(session);
     return null;
   }
 

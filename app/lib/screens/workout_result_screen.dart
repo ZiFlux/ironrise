@@ -188,7 +188,7 @@ class WorkoutResultScreen extends ConsumerWidget {
   }
 }
 
-/// «Вернуться к тренировке»: завершил случайно — 5 минут можно продолжить.
+/// «Вернуться к тренировке»: завершил случайно — 3 минуты можно продолжить, один раз.
 class _ResumeButton extends ConsumerStatefulWidget {
   const _ResumeButton();
 

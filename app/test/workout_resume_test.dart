@@ -10,7 +10,7 @@ import 'package:ironrise/state/training_log.dart';
 import 'package:ironrise/state/workout_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Завершил случайно — 5 минут можно вернуться: подходы снова на экране, опыт,
+/// Завершил случайно — 3 минуты можно вернуться, один раз: подходы снова на экране, опыт,
 /// журнал и план — как до «Завершить» (без аккаунта всё на телефоне).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -64,11 +64,24 @@ void main() {
     expect(w.undoLeft(), isNull);
   });
 
-  test('через 5 минут вернуться нельзя', () async {
+  test('вернуться можно один раз', () async {
     final c = await container();
     await finishWorkout(c);
     final w = c.read(workoutProvider.notifier);
-    final later = DateTime.now().add(const Duration(minutes: 5, seconds: 1));
+    expect(await w.resumeFinished(), isNull);
+    w.logSet(0, SetRecord(weight: 20, reps: 10, at: DateTime.now()));
+    expect(await w.finish(), isNotNull);
+    expect(c.read(workoutProvider), isNull);
+    expect(w.undoLeft(), isNull);
+    expect(await w.resumeFinished(), isNotNull);
+    expect(c.read(trainingLogProvider), hasLength(1));
+  });
+
+  test('через 3 минуты вернуться нельзя', () async {
+    final c = await container();
+    await finishWorkout(c);
+    final w = c.read(workoutProvider.notifier);
+    final later = DateTime.now().add(const Duration(minutes: 3, seconds: 1));
     expect(w.undoLeft(later), isNull);
     expect(w.undoLeft(), isNotNull);
   });
