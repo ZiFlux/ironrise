@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../game/goal_path.dart';
+import '../state/units_state.dart';
 import '../state/rest_state.dart';
 import '../game/body_part.dart';
 import '../net/api_client.dart';
@@ -86,6 +87,25 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 const _RestTile(),
+                const Divider(height: 1),
+                // Килограммы или фунты — только для показа и ввода (п. 154).
+                ListTile(
+                  title: Text(tr('Единица веса')),
+                  subtitle: Text(
+                    tr('Веса снарядов в тренировке и статистике'),
+                    style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+                  ),
+                  trailing: SegmentedButton<WeightUnit>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: WeightUnit.kg, label: Text('кг')),
+                      ButtonSegment(value: WeightUnit.lb, label: Text('lb')),
+                    ],
+                    selected: {ref.watch(weightUnitProvider)},
+                    onSelectionChanged: (s) =>
+                        ref.read(weightUnitProvider.notifier).set(s.first),
+                  ),
+                ),
                 // Средним — попробовать ритм опытных: силовые и разгрузочные.
                 if (trainingLevelOf(hero, ref.watch(programProvider)) ==
                     TrainingLevel.intermediate) ...[

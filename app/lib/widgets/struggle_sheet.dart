@@ -10,8 +10,7 @@ import '../theme.dart';
 /// упражнение или убрать его на месяц.
 typedef StruggleChoice = ({Exercise to, bool dislike, bool learn});
 
-/// «Не получается упражнение?» (п. 80): техника по шагам, частая ошибка,
-/// советы и замены с той же нагрузкой на те же мышцы.
+/// «Не получается упражнение?» (п. 80): частая ошибка, советы и замены с той же нагрузкой на те же мышцы.
 Future<StruggleChoice?> showStruggleSheet(
   BuildContext context, {
   required Exercise exercise,
@@ -96,11 +95,10 @@ class _StruggleSheetState extends State<_StruggleSheet> {
             'которые сначала не идут.',
             style: const TextStyle(fontSize: 14, color: AppColors.textMuted),
           ),
+          // Техника по шагам — отдельной кнопкой «Техника» в карточке (п. 154);
+          // здесь — частая ошибка, советы и замена.
           if (guide != null) ...[
-            const _Heading('Как делать'),
-            for (final (i, step) in guide.steps.indexed)
-              _Numbered(n: i + 1, text: step),
-            const SizedBox(height: 4),
+            const _Heading('Частая ошибка'),
             _Note(icon: LucideIcons.triangleAlert, text: guide.mistake),
           ],
           const _Heading('Что помогает'),
@@ -190,25 +188,6 @@ class _Heading extends StatelessWidget {
     child: Text(
       text,
       style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-    ),
-  );
-}
-
-class _Numbered extends StatelessWidget {
-  const _Numbered({required this.n, required this.text});
-
-  final int n;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(width: 22, child: Text('$n', style: figureStyle(size: 14))),
-        Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
-      ],
     ),
   );
 }

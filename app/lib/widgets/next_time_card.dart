@@ -54,7 +54,7 @@ class _ChangeRow extends StatelessWidget {
     final unit = plan.exercise.unit == ExerciseUnit.seconds ? ' с' : '';
     final reps = '${range.min}–${range.max}$unit';
     final weight = change.after.workingWeight;
-    return weight == null ? reps : '${formatWeight(weight)} кг × $reps';
+    return weight == null ? reps : '${formatLoad(weight)} × $reps';
   }
 
   String? get _note => switch (change.kind) {

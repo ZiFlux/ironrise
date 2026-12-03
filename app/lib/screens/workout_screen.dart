@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../state/rest_state.dart';
 import '../avatar/avatar_look.dart';
+import '../game/set_suggestion.dart';
 import '../game/set_sanity.dart';
 import '../state/records_state.dart';
 import '../game/to_failure.dart';
@@ -1598,30 +1599,41 @@ class _ExerciseCard extends StatelessWidget {
                         ),
                       )
                     : _SetComposer(
-                        key: ValueKey(exercise.id),
+                        // Новый подход — новые предложенные вес и повторы (п. 154).
+                        key: ValueKey('${exercise.id}#${entry.sets.length}'),
                         exercise: exercise,
-                        previous: entry.sets.lastOrNull ?? _plannedSet(entry),
+                        previous: _suggested(entry) ?? entry.sets.lastOrNull,
+                        hint: _suggestion(entry)?.hint,
                         canUndo: entry.sets.isNotEmpty,
                         onLog: onLog,
                         onUndo: onUndo,
                       ),
               ),
-            if (expanded && !entry.isFull && onStruggle != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: onStruggle,
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.textMuted,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    visualDensity: VisualDensity.compact,
+            // Техника — отдельной кнопкой, «Не получается?» — советы и замена (п. 154).
+            if (expanded && !entry.isFull)
+              Wrap(
+                spacing: 4,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => showExerciseDetails(context, exercise),
+                    style: _smallButton,
+                    icon: const Icon(LucideIcons.bookOpen, size: 15),
+                    label: const Text(
+                      'Техника',
+                      style: TextStyle(fontSize: 13),
+                    ),
                   ),
-                  icon: const Icon(LucideIcons.lifeBuoy, size: 15),
-                  label: const Text(
-                    'Не получается?',
-                    style: TextStyle(fontSize: 13),
-                  ),
-                ),
+                  if (onStruggle != null)
+                    TextButton.icon(
+                      onPressed: onStruggle,
+                      style: _smallButton,
+                      icon: const Icon(LucideIcons.lifeBuoy, size: 15),
+                      label: const Text(
+                        'Не получается?',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                    ),
+                ],
               ),
           ],
         ),
@@ -1630,16 +1642,24 @@ class _ExerciseCard extends StatelessWidget {
   }
 }
 
+final _smallButton = TextButton.styleFrom(
+  foregroundColor: AppColors.textMuted,
+  padding: const EdgeInsets.symmetric(horizontal: 4),
+  visualDensity: VisualDensity.compact,
+);
+
 extension on _ExerciseCard {
-  /// Первый подход по плану: рабочий вес и верх диапазона повторов.
-  SetRecord? _plannedSet(ExerciseEntry entry) {
+  /// Следующий подход по плану и по тому, как прошли предыдущие (п. 154).
+  SetSuggestion? _suggestion(ExerciseEntry entry) {
     final plan = entry.plan;
     if (plan == null) return null;
-    return SetRecord(
-      weight: plan.suggestedWeight(progress),
-      reps: DoubleProgression.repsRange(plan, progress).max,
-    );
+    return suggestNextSet(plan: plan, progress: progress, done: entry.sets);
   }
+
+  SetRecord? _suggested(ExerciseEntry entry) => switch (_suggestion(entry)) {
+    final s? => SetRecord(weight: s.weight, reps: s.reps),
+    null => null,
+  };
 }
 
 /// Свёрнутая карточка, где ещё можно сделать подход: «+ Нажми, чтобы добавить подход».
@@ -1866,11 +1886,27 @@ class _CardHeader extends StatelessWidget {
                   ],
                 ),
               ),
-              Text(
-                '${entry.sets.length}/${GameConfig.maxSetsPerExercise}',
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textMuted,
+              Tappable(
+                onTap: (c) => showInfoBubble(
+                  c,
+                  title: 'Подходы',
+                  text:
+                      'Сделано ${entry.sets.length} из ${GameConfig.maxSetsPerExercise} '
+                      'возможных. План — в строке «Цель», лишние подходы сверх плана '
+                      'опыта почти не добавляют.',
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    '${entry.sets.length}/${GameConfig.maxSetsPerExercise}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
                 ),
               ),
               if (onRemove != null)
@@ -1932,10 +1968,14 @@ class _SetComposer extends StatefulWidget {
     required this.canUndo,
     required this.onLog,
     required this.onUndo,
+    this.hint,
   });
 
   final Exercise exercise;
   final SetRecord? previous;
+
+  /// Почему предложены такие вес и повторы (п. 154).
+  final SetHint? hint;
   final bool canUndo;
   final ValueChanged<SetRecord> onLog;
   final VoidCallback onUndo;
@@ -1945,11 +1985,23 @@ class _SetComposer extends StatefulWidget {
 }
 
 class _SetComposerState extends State<_SetComposer> {
-  late double _weight =
-      widget.previous?.weight ?? widget.exercise.defaultWeight;
+  /// Вес в единицах экрана (кг или lb), на сервер — в кг.
+  late double _weight = toDisplayWeight(
+    widget.previous?.weight ?? widget.exercise.defaultWeight,
+  );
   late int _reps = widget.previous?.reps ?? widget.exercise.defaultReps;
 
-  double get _weightStep => widget.exercise.defaultWeight >= 20 ? 2.5 : 1;
+  bool get _lb => displayWeightUnit == WeightUnit.lb;
+
+  /// Нажатие — 0,5 кг (1 lb), удержание — 2,5 кг (5 lb).
+  double get _weightStep => _lb ? 1 : 0.5;
+  double get _bigStep => _lb ? 5 : 2.5;
+  double get _maxWeight => _lb ? 1100 : 500;
+
+  void _addWeight(double delta) => setState(
+    () =>
+        _weight = ((_weight + delta) * 2).round().clamp(0, _maxWeight * 2) / 2,
+  );
   int get _repsStep => widget.exercise.unit == ExerciseUnit.seconds ? 5 : 1;
 
   @override
@@ -1963,21 +2015,20 @@ class _SetComposerState extends State<_SetComposer> {
             if (exercise.usesWeight) ...[
               Expanded(
                 child: _Stepper(
-                  label: 'кг',
+                  label: weightUnitLabel,
                   value: formatWeight(_weight),
-                  onMinus: _weight > 0
-                      ? () => setState(
-                          () => _weight = (_weight - _weightStep).clamp(0, 500),
-                        )
-                      : null,
-                  onPlus: () => setState(() => _weight += _weightStep),
+                  highlight: true,
+                  onMinus: _weight > 0 ? () => _addWeight(-_weightStep) : null,
+                  onPlus: () => _addWeight(_weightStep),
+                  onLongMinus: () => _addWeight(-_bigStep),
+                  onLongPlus: () => _addWeight(_bigStep),
                   onEdit: () async {
                     final v = await _askNumber(
                       context,
-                      title: 'Вес, кг',
+                      title: 'Вес, $weightUnitLabel',
                       initial: _weight,
                       decimal: true,
-                      max: 500,
+                      max: _maxWeight,
                     );
                     if (v != null) setState(() => _weight = v);
                   },
@@ -2009,6 +2060,18 @@ class _SetComposerState extends State<_SetComposer> {
             ),
           ],
         ),
+        if (widget.hint case final hint?) ...[
+          const SizedBox(height: 6),
+          Text(
+            setHintText(hint),
+            style: TextStyle(
+              fontSize: 12,
+              color: hint == SetHint.enough
+                  ? AppColors.textSecondary
+                  : AppColors.textMuted,
+            ),
+          ),
+        ],
         const SizedBox(height: 8),
         Row(
           children: [
@@ -2034,7 +2097,9 @@ class _SetComposerState extends State<_SetComposer> {
                 ),
                 onPressed: () => widget.onLog(
                   SetRecord(
-                    weight: exercise.usesWeight ? _weight : 0,
+                    weight: exercise.usesWeight
+                        ? fromDisplayWeight(_weight)
+                        : 0,
                     reps: _reps,
                   ),
                 ),
@@ -2055,12 +2120,22 @@ class _Stepper extends StatelessWidget {
     required this.onMinus,
     required this.onPlus,
     this.onEdit,
+    this.onLongMinus,
+    this.onLongPlus,
+    this.highlight = false,
   });
 
   final String label;
   final String value;
   final VoidCallback? onMinus;
   final VoidCallback onPlus;
+
+  /// Удержание «−»/«+» — большой шаг.
+  final VoidCallback? onLongMinus;
+  final VoidCallback? onLongPlus;
+
+  /// Поле, куда стоит вписать своё значение (вес): рамка и карандаш (п. 154).
+  final bool highlight;
 
   /// Нажатие на число — ввод с клавиатуры.
   final VoidCallback? onEdit;
@@ -2077,15 +2152,26 @@ class _Stepper extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.raised,
         borderRadius: BorderRadius.circular(10),
+        border: highlight
+            ? Border.all(
+                color: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: 0.6),
+                width: 1.5,
+              )
+            : null,
       ),
       child: Row(
         children: [
-          IconButton(
-            tooltip: 'Меньше',
-            constraints: tight,
-            padding: EdgeInsets.zero,
-            onPressed: onMinus,
-            icon: const Icon(LucideIcons.minus, size: 18),
+          GestureDetector(
+            onLongPress: onMinus == null ? null : onLongMinus,
+            child: IconButton(
+              // Без tooltip: он перехватывал бы удержание (большой шаг).
+              tooltip: onLongMinus == null ? 'Меньше' : null,
+              constraints: tight,
+              padding: EdgeInsets.zero,
+              onPressed: onMinus,
+              icon: const Icon(LucideIcons.minus, size: 18),
+            ),
           ),
           Expanded(
             child: InkWell(
@@ -2098,24 +2184,43 @@ class _Stepper extends StatelessWidget {
                   children: [
                     Text(value, style: figureStyle(size: 16)),
                     const SizedBox(height: 2),
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textMuted,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                        if (onEdit != null) ...[
+                          const SizedBox(width: 3),
+                          Icon(
+                            LucideIcons.pencil,
+                            size: 10,
+                            color: highlight
+                                ? Theme.of(context).colorScheme.primary
+                                : AppColors.textMuted,
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
           ),
-          IconButton(
-            tooltip: 'Больше',
-            constraints: tight,
-            padding: EdgeInsets.zero,
-            onPressed: onPlus,
-            icon: const Icon(LucideIcons.plus, size: 18),
+          GestureDetector(
+            onLongPress: onLongPlus,
+            child: IconButton(
+              // Без tooltip: он перехватывал бы удержание (большой шаг).
+              tooltip: onLongPlus == null ? 'Больше' : null,
+              constraints: tight,
+              padding: EdgeInsets.zero,
+              onPressed: onPlus,
+              icon: const Icon(LucideIcons.plus, size: 18),
+            ),
           ),
         ],
       ),

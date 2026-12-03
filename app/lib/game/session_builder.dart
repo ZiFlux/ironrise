@@ -385,7 +385,8 @@ class SessionBuilder {
   /// Порядок упражнений дня: подряд — разные мышцы (широчайшие → бицепс →
   /// широчайшие…): пока одна отдыхает, работает другая. Из оставшихся берётся
   /// первое по плану, не похожее на предыдущее; пресс, икры и предплечья — в
-  /// конце (уставшие хват и пресс мешали бы базовым движениям).
+  /// конце (уставшие хват и пресс мешали бы базовым движениям). Из подходящих
+  /// берётся самое тяжёлое для ещё не уставших мышц: нагрузка к концу снижается.
   static List<({Exercise exercise, bool compound})> alternate(
     List<({Exercise exercise, bool compound})> list,
   ) {
@@ -399,18 +400,51 @@ class SessionBuilder {
         if (finishers.contains(c.exercise.pattern)) c,
     ];
     final out = <({Exercise exercise, bool compound})>[];
+    // Усталость мышц по ходу тренировки (п. 154): после упражнения мышца
+    // получает его долю нагрузки, с каждым следующим усталость спадает вдвое.
+    final fatigue = <Muscle, double>{};
+    double score(({Exercise exercise, bool compound}) c) {
+      final e = c.exercise;
+      // Тяжёлое — пока свежий: база ног и спины, потом прочая база, потом изоляция.
+      final demand =
+          (c.compound ? 2.0 : 1.0) +
+          (const {'squat', 'hinge'}.contains(e.pattern) ? 0.5 : 0);
+      var tired = 0.0;
+      for (final m
+          in (exerciseMuscles[e.id] ?? const <Muscle, double>{}).entries) {
+        tired += m.value * (fatigue[m.key] ?? 0);
+      }
+      return demand - 2 * tired;
+    }
+
     while (main.isNotEmpty) {
       final prev = out.lastOrNull?.exercise;
-      var index = 0;
-      if (prev != null) {
-        final fit = main.indexWhere(
-          (c) =>
-              primaryMuscleOf(c.exercise.id) != primaryMuscleOf(prev.id) &&
-              muscleOverlapOf(c.exercise.id, prev.id) < 0.4,
-        );
-        if (fit >= 0) index = fit;
+      // Мышцы предыдущего отдыхают: та же главная мышца или сильное
+      // пересечение — только если иначе нельзя.
+      var candidates = [
+        for (final (i, c) in main.indexed)
+          if (prev == null ||
+              (primaryMuscleOf(c.exercise.id) != primaryMuscleOf(prev.id) &&
+                  muscleOverlapOf(c.exercise.id, prev.id) < 0.4))
+            i,
+      ];
+      if (candidates.isEmpty)
+        candidates = [for (var i = 0; i < main.length; i++) i];
+      var index = candidates.first;
+      for (final i in candidates.skip(1)) {
+        // При равенстве — раньше по плану.
+        if (score(main[i]) > score(main[index]) + 1e-9) index = i;
       }
-      out.add(main.removeAt(index));
+      final picked = main.removeAt(index);
+      for (final k in fatigue.keys.toList()) {
+        fatigue[k] = fatigue[k]! / 2;
+      }
+      for (final m
+          in (exerciseMuscles[picked.exercise.id] ?? const <Muscle, double>{})
+              .entries) {
+        fatigue[m.key] = (fatigue[m.key] ?? 0) + m.value;
+      }
+      out.add(picked);
     }
     return [...out, ...tail];
   }

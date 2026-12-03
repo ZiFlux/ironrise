@@ -11,6 +11,7 @@ import 'l10n/tr.dart';
 import 'router.dart';
 import 'screens/ban_screen.dart';
 import 'widgets/status_toast.dart';
+import 'state/units_state.dart';
 import 'state/account_state.dart';
 import 'state/providers.dart';
 import 'state/settings.dart';
@@ -38,6 +39,8 @@ class IronRiseApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final accent = ref.watch(accentProvider);
+    // Единица веса снарядов: перестраиваем экраны при смене (п. 154).
+    ref.watch(weightUnitProvider);
     // Язык: из настроек или системный. Смена пересобирает весь интерфейс.
     final language = ref.watch(effectiveLanguageProvider);
     AppLog.startUploading(() => ref.read(apiProvider));

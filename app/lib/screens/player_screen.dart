@@ -901,7 +901,7 @@ class _LiftRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final exercise = ExerciseCatalog.byId(exerciseId);
     final best = lift.weight > 0
-        ? '${formatWeight(lift.weight)} кг × ${lift.reps}'
+        ? '${formatLoad(lift.weight)} × ${lift.reps}'
         : '${lift.reps} повт.';
     final oneRepMax = lift.oneRepMax;
     return Tappable(
@@ -911,7 +911,7 @@ class _LiftRow extends StatelessWidget {
         title: exercise.name,
         text:
             'Лучший подход: $best${oneRepMax == null ? '' : '. Максимум на один раз — '
-                      'около ${formatWeight((oneRepMax * 2).round() / 2)} кг (по формуле, без проверки).'}'
+                      'около ${formatLoad((oneRepMax * 2).round() / 2)} (по формуле, без проверки).'}'
             '${level == null ? '' : ' Уровень «${level!.label}» — по весу относительно твоего веса тела.'}',
         actionLabel: 'Динамика',
         onAction: () => context.push('/workout/stats'),
@@ -929,7 +929,7 @@ class _LiftRow extends StatelessWidget {
                   Text(
                     oneRepMax == null
                         ? 'Лучший: $best'
-                        : 'Лучший: $best · максимум ≈ ${formatWeight((oneRepMax * 2).round() / 2)} кг',
+                        : 'Лучший: $best · максимум ≈ ${formatLoad((oneRepMax * 2).round() / 2)}',
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textMuted,

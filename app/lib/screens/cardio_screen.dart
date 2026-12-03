@@ -14,6 +14,7 @@ import '../state/heart_rate_state.dart';
 import '../state/providers.dart';
 import '../state/training_log.dart';
 import '../theme.dart';
+import '../widgets/info_bubble.dart';
 import '../widgets/fit_screen.dart';
 import '../widgets/format.dart';
 import '../widgets/delayed_confirm.dart';
@@ -275,10 +276,23 @@ class _ActiveCardioState extends ConsumerState<_ActiveCardio> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Spacer(),
-                Text(
-                  formatClock(elapsed),
-                  textAlign: TextAlign.center,
-                  style: figureStyle(size: 64),
+                // Подсказки по нажатию на каждый элемент (п. 127).
+                Builder(
+                  builder: (c) => GestureDetector(
+                    onTap: () => showInfoBubble(
+                      c,
+                      title: 'Время кардио',
+                      text:
+                          'Сколько идёт тренировка. Опыт — за минуты: с пульсом в '
+                          'зоне — полностью, ниже зоны или без пульса — наполовину. '
+                          'Больше ${GameConfig.cardioMaxMinutes} минут не засчитывается.',
+                    ),
+                    child: Text(
+                      formatClock(elapsed),
+                      textAlign: TextAlign.center,
+                      style: figureStyle(size: 64),
+                    ),
+                  ),
                 ),
                 if (elapsed.inMinutes >= GameConfig.cardioMaxMinutes)
                   const Text(
@@ -297,23 +311,52 @@ class _ActiveCardioState extends ConsumerState<_ActiveCardio> {
                             : BodyPart.cardio.color,
                         value: bpm?.toString() ?? '—',
                         label: 'уд/мин',
+                        infoTitle: 'Пульс сейчас',
+                        info: bpm == null
+                            ? 'Живого пульса нет: часы или датчик не подключены. Если '
+                                  'часы пишут пульс в Samsung Health или Health Connect, '
+                                  'он придёт после тренировки и засчитается в итоге.'
+                            : 'Пульс с часов или датчика. По нему считаются минуты в '
+                                  'зоне и проверяется, что тренировка была.',
                       ),
                     ),
                     Expanded(
                       child: _Stat(
                         icon: LucideIcons.target,
                         iconColor: accent,
-                        value: '${inZone.inMinutes}',
-                        label: 'мин в зоне',
+                        // Без живого пульса считать нечего — не «0», а прочерк.
+                        value: samples.isEmpty ? '—' : '${inZone.inMinutes}',
+                        label: 'мин при пульсе от $zone',
+                        infoTitle: 'Минуты в зоне',
+                        info:
+                            'Сколько минут пульс был не ниже $zone уд/мин — это нижняя '
+                            'граница зоны 2 (или твоя личная норма этого вида кардио). '
+                            'Эти минуты дают полный опыт, остальные — половину. '
+                            'Ходьба часто ниже зоны — прибавь темп или подъём. '
+                            'Пульс из Samsung Health приходит после тренировки: тогда '
+                            'здесь прочерк, а минуты посчитаются в итоге.',
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  zoneText,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: zoneColor),
+                Builder(
+                  builder: (c) => GestureDetector(
+                    onTap: () => showInfoBubble(
+                      c,
+                      title: 'Зона пульса',
+                      text:
+                          'Зона 2 — спокойный, но рабочий темп: можно говорить '
+                          'короткими фразами. Порог $zone уд/мин считается по '
+                          'возрасту и пульсу покоя из профиля, а после нескольких '
+                          'тренировок — по твоей личной норме.',
+                    ),
+                    child: Text(
+                      zoneText,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 14, color: zoneColor),
+                    ),
+                  ),
                 ),
                 const Spacer(),
                 FilledButton(
@@ -335,27 +378,40 @@ class _Stat extends StatelessWidget {
     required this.iconColor,
     required this.value,
     required this.label,
+    required this.infoTitle,
+    required this.info,
   });
 
   final IconData icon;
   final Color iconColor;
   final String value;
   final String label;
+  final String infoTitle;
+  final String info;
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: '$value $label',
+    button: true,
     excludeSemantics: true,
-    child: Column(
-      children: [
-        Icon(icon, size: 20, color: iconColor),
-        const SizedBox(height: 6),
-        Text(value, style: figureStyle(size: 32)),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => showInfoBubble(context, title: infoTitle, text: info),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          children: [
+            Icon(icon, size: 20, color: iconColor),
+            const SizedBox(height: 6),
+            Text(value, style: figureStyle(size: 32)),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }

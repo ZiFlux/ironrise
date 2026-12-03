@@ -8,14 +8,35 @@ String formatWeight(double kg) => kg % 1 == 0
     ? kg.toInt().toString()
     : kg.toStringAsFixed(1).replaceAll('.', ',');
 
+/// Единица веса снарядов на экране (п. 154). Внутри всё в килограммах.
+enum WeightUnit { kg, lb }
+
+/// Текущая единица: ставит weightUnitProvider (state/units_state.dart).
+WeightUnit displayWeightUnit = WeightUnit.kg;
+
+const kgPerLb = 0.45359237;
+
+String get weightUnitLabel => displayWeightUnit == WeightUnit.kg ? 'кг' : 'lb';
+
+/// Килограммы → число на экране (фунты — до 0,5 lb).
+double toDisplayWeight(double kg) =>
+    displayWeightUnit == WeightUnit.kg ? kg : (kg / kgPerLb * 2).round() / 2;
+
+/// Число с экрана → килограммы (до сотых: фунты в кг не делятся ровно).
+double fromDisplayWeight(double value) => displayWeightUnit == WeightUnit.kg
+    ? value
+    : (value * kgPerLb * 100).round() / 100;
+
+/// Вес снаряда с единицей: «22,5 кг» или «50 lb».
+String formatLoad(double kg) =>
+    '${formatWeight(toDisplayWeight(kg))} $weightUnitLabel';
+
 /// «20 кг × 10», «× 12», «30 с».
 String formatSet(Exercise exercise, SetRecord set) {
   final amount = exercise.unit == ExerciseUnit.seconds
       ? '${set.reps} с'
       : '× ${set.reps}';
-  return exercise.usesWeight
-      ? '${formatWeight(set.weight)} кг $amount'
-      : amount;
+  return exercise.usesWeight ? '${formatLoad(set.weight)} $amount' : amount;
 }
 
 /// 1:05, 12:40, 1:02:03.
