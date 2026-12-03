@@ -403,10 +403,16 @@ class _StartView extends ConsumerWidget {
                                         ref.watch(heroProvider),
                                       ),
                                       warmupSummary(
-                                        Warmup.forExercises([
-                                          for (final e in today.exercises)
-                                            e.exercise,
-                                        ], program.equipment),
+                                        Warmup.forExercises(
+                                          [
+                                            for (final e in today.exercises)
+                                              e.exercise,
+                                          ],
+                                          program.equipment,
+                                          volume: ref.watch(
+                                            warmupVolumeProvider,
+                                          ),
+                                        ),
                                       ),
                                       ...notes,
                                     ].join('\n'),
@@ -1234,6 +1240,14 @@ class _ActiveWorkoutState extends ConsumerState<_ActiveWorkout> {
                           moveIds: session.warmup,
                           done: session.warmupDone,
                           onToggle: _workout.toggleWarmup,
+                          volume: ref.watch(warmupVolumeProvider),
+                          onVolume: _workout.setWarmupVolume,
+                          swapOptions: (m) => Warmup.swapOptions(
+                            m,
+                            ref.read(programProvider).equipment,
+                            session.warmup,
+                          ),
+                          onSwap: _workout.swapWarmup,
                         );
                       }
                       final i = row - warmupRows;

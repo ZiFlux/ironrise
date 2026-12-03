@@ -25,6 +25,27 @@ import 'training_log.dart';
 import 'providers.dart';
 
 const _sessionKey = 'workout_session_v1';
+const _warmupVolumeKey = 'warmup_volume_v1';
+
+/// Выбранный объём разминки; убрать её совсем нельзя (п. 154).
+class WarmupVolumeNotifier extends Notifier<WarmupVolume> {
+  @override
+  WarmupVolume build() =>
+      WarmupVolume.values.asNameMap()[ref
+          .read(prefsProvider)
+          .getString(_warmupVolumeKey)] ??
+      WarmupVolume.standard;
+
+  Future<void> set(WarmupVolume volume) async {
+    state = volume;
+    await ref.read(prefsProvider).setString(_warmupVolumeKey, volume.name);
+  }
+}
+
+final warmupVolumeProvider =
+    NotifierProvider<WarmupVolumeNotifier, WarmupVolume>(
+      WarmupVolumeNotifier.new,
+    );
 
 /// Только что завершённая тренировка: что было до неё — чтобы вернуться (5 минут).
 const _undoKey = 'workout_undo_v1';
@@ -60,9 +81,37 @@ class WorkoutNotifier extends Notifier<WorkoutSession?> {
     for (final m in Warmup.forExercises(
       exercises,
       ref.read(programProvider).equipment,
+      volume: ref.read(warmupVolumeProvider),
     ))
       m.id,
   ];
+
+  /// Другой объём разминки (п. 154): состав пересобирается, отметки сделанного
+  /// у оставшихся движений сохраняются. Выбор запоминается на следующие тренировки.
+  Future<void> setWarmupVolume(WarmupVolume volume) async {
+    await ref.read(warmupVolumeProvider.notifier).set(volume);
+    final session = state;
+    if (session == null) return;
+    final warmup = _warmupFor([for (final e in session.entries) e.exercise]);
+    _save(
+      session.copyWith(
+        warmup: warmup,
+        warmupDone: session.warmupDone.where(warmup.contains).toSet(),
+      ),
+    );
+  }
+
+  /// Заменить движение разминки похожим (п. 154).
+  void swapWarmup(String fromId, String toId) {
+    final session = state;
+    if (session == null) return;
+    _save(
+      session.copyWith(
+        warmup: [for (final id in session.warmup) id == fromId ? toId : id],
+        warmupDone: {...session.warmupDone}..remove(fromId),
+      ),
+    );
+  }
 
   void start() {
     if (state != null || _doneToday) return;

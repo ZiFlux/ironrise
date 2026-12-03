@@ -143,7 +143,6 @@ const generatedWarmups = <WarmupMove>[
   WarmupMove(id: 'warm_arm_circles', name: 'Круги руками', gear: ExerciseGear.none, amount: 30, seconds: true, general: 'shoulders', targets: {BodyPart.arms, BodyPart.chest, BodyPart.back}),
   WarmupMove(id: 'warm_wall_push_up', name: 'Отжимания от стены', gear: ExerciseGear.none, amount: 12, targets: {BodyPart.chest, BodyPart.arms}),
   WarmupMove(id: 'warm_band_pull', name: 'Разведение рук перед собой', gear: ExerciseGear.none, amount: 15, targets: {BodyPart.back, BodyPart.arms}),
-  WarmupMove(id: 'warm_cat_cow', name: '«Кошка-корова»', gear: ExerciseGear.none, amount: 8, general: 'back', targets: {BodyPart.back, BodyPart.core}),
   WarmupMove(id: 'warm_torso_twist', name: 'Повороты корпуса', gear: ExerciseGear.none, amount: 12, general: 'waist', targets: {BodyPart.core, BodyPart.back}),
   WarmupMove(id: 'warm_hip_circles', name: 'Круги тазом', gear: ExerciseGear.none, amount: 10, general: 'hips', targets: {BodyPart.legs, BodyPart.core}),
   WarmupMove(id: 'warm_leg_swings', name: 'Махи ногами', gear: ExerciseGear.none, amount: 10, targets: {BodyPart.legs}),
@@ -159,6 +158,12 @@ const generatedWarmups = <WarmupMove>[
   WarmupMove(id: 'warm_glute_bridge', name: 'Ягодичный мост без веса', gear: ExerciseGear.none, amount: 12, targets: {BodyPart.legs, BodyPart.back}),
   WarmupMove(id: 'warm_wall_slides', name: 'Скольжение руками по стене', gear: ExerciseGear.none, amount: 10, targets: {BodyPart.arms, BodyPart.back, BodyPart.chest}),
   WarmupMove(id: 'warm_lunge_twist', name: 'Выпад с поворотом корпуса', gear: ExerciseGear.none, amount: 8, targets: {BodyPart.legs, BodyPart.core}),
+  WarmupMove(id: 'warm_back_rotation', name: 'Повороты корпуса в наклоне', gear: ExerciseGear.none, amount: 8, general: 'back', targets: {BodyPart.back, BodyPart.core}),
+  WarmupMove(id: 'warm_chest_opener', name: 'Раскрытие груди у стены', gear: ExerciseGear.none, amount: 30, seconds: true, targets: {BodyPart.chest, BodyPart.arms}),
+  WarmupMove(id: 'warm_lat_stretch', name: 'Растяжка широчайших у опоры', gear: ExerciseGear.none, amount: 30, seconds: true, targets: {BodyPart.back, BodyPart.arms}),
+  WarmupMove(id: 'warm_hamstring_sweep', name: 'Динамическая растяжка задней поверхности бедра', gear: ExerciseGear.none, amount: 10, targets: {BodyPart.legs, BodyPart.back}),
+  WarmupMove(id: 'warm_hip_flexor', name: 'Выпад с растяжкой передней поверхности бедра', gear: ExerciseGear.none, amount: 8, targets: {BodyPart.legs, BodyPart.core}),
+  WarmupMove(id: 'warm_calf_stretch', name: 'Растяжка икр и ахиллова сухожилия', gear: ExerciseGear.none, amount: 30, seconds: true, targets: {BodyPart.legs}),
 ];
 
 const generatedMuscles = <String, Map<Muscle, double>>{
@@ -424,7 +429,6 @@ const generatedGuides = <String, ExerciseGuide>{
   'warm_arm_circles': ExerciseGuide(['Руки в стороны, начни с маленьких кругов.', 'Постепенно увеличивай круги, потом смени направление.'], 'Поднятые к ушам плечи — опусти их.'),
   'warm_wall_push_up': ExerciseGuide(['Ладони на стене на уровне груди.', 'Сгибай руки, приближая грудь к стене, и выжимайся.'], 'Спешка — разминка медленная и полная по амплитуде.'),
   'warm_band_pull': ExerciseGuide(['Руки перед собой на уровне плеч (с резинкой или без).', 'Разводи руки в стороны, сводя лопатки.'], 'Прогиб в пояснице — двигаются только руки и лопатки.'),
-  'warm_cat_cow': ExerciseGuide(['Стоя на четвереньках, на выдохе округли спину.', 'На вдохе прогнись, взгляд вперёд.'], 'Резкие движения — плавно, с дыханием.'),
   'warm_torso_twist': ExerciseGuide(['Стопы на ширине плеч, руки перед грудью.', 'Поворачивайся вправо и влево, таз смотрит вперёд.'], 'Рывки в конце поворота — мягко.'),
   'warm_hip_circles': ExerciseGuide(['Руки на поясе, ноги на ширине плеч.', 'Широкие круги тазом в одну сторону, потом в другую.'], 'Движутся плечи — работает только таз.'),
   'warm_leg_swings': ExerciseGuide(['Держись за опору, маши ногой вперёд-назад.', '10 на каждую ногу, амплитуда растёт постепенно.'], 'Махи с размаху до боли — амплитуда растёт сама.'),
@@ -440,4 +444,10 @@ const generatedGuides = <String, ExerciseGuide>{
   'warm_glute_bridge': ExerciseGuide(['Лёжа на спине, стопы у таза.', 'Поднимай таз, сжимая ягодицы, и медленно опускай.'], 'Прогиб в пояснице наверху — подъём заканчивается ягодицами.'),
   'warm_wall_slides': ExerciseGuide(['Спиной к стене, руки «буквой W» прижаты к стене.', 'Скользи руками вверх до «Y» и обратно, не отрывая их.'], 'Поясница отходит от стены — подтяни пресс, амплитуду уменьши.'),
   'warm_lunge_twist': ExerciseGuide(['Шагни в выпад.', 'Повернись корпусом в сторону передней ноги, вернись и смени ногу.'], 'Колено заваливается внутрь — держи его над стопой.'),
+  'warm_back_rotation': ExerciseGuide(['Наклонись вперёд с прямой спиной, колени чуть согнуты, одна ладонь на колене.', 'Другую руку уводи вверх, поворачивая грудную клетку, взгляд за рукой.', 'По 8 раз в каждую сторону, плавно.'], 'Крутиться поясницей — поворот идёт грудным отделом, таз неподвижен.'),
+  'warm_chest_opener': ExerciseGuide(['Предплечье на стене на уровне плеча, локоть согнут под прямым углом.', 'Мягко поворачивай корпус от стены до лёгкого натяжения в груди.', 'По 15 секунд на каждую сторону, без рывков.'], 'Тянуть до боли в плече — достаточно лёгкого натяжения.'),
+  'warm_lat_stretch': ExerciseGuide(['Возьмись руками за опору на уровне пояса, отойди назад.', 'Отведи таз назад и опусти грудь вниз между рук, спина ровная.', 'Покачивайся плавно, чувствуя натяжение по бокам спины.'], 'Прогиб в пояснице — тянется спина, а не поясница.'),
+  'warm_hamstring_sweep': ExerciseGuide(['Выстави одну ногу вперёд на пятку, носок на себя.', 'Наклонись к ноге с прямой спиной, проведи руками к стопе и выпрямись.', 'Чередуй ноги шагая вперёд, 10 раз всего.'], 'Округлять спину, чтобы дотянуться, — наклон только с ровной спиной.'),
+  'warm_hip_flexor': ExerciseGuide(['Длинный выпад, заднее колено чуть над полом или на полу.', 'Подкрути таз под себя и подай его вперёд до натяжения спереди бедра задней ноги.', 'Задержись на 2–3 секунды и смени ногу.'], 'Прогибаться в пояснице — таз подкручен, корпус прямой.'),
+  'warm_calf_stretch': ExerciseGuide(['Упрись руками в стену, одна нога сзади, пятка на полу.', 'Подавай колено передней ноги к стене до натяжения в икре задней.', 'Затем согни заднее колено — натяжение уйдёт ниже, к ахиллу. По 15 секунд на ногу.'], 'Отрывать пятку задней ноги — она прижата к полу.'),
 };

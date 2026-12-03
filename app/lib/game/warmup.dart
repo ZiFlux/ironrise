@@ -7,6 +7,19 @@ import 'program.dart';
 /// колени и стопы — для любой тренировки, а потом акцент на мышцы и суставы,
 /// которые сегодня работают больше всего: так меньше риск растяжений и
 /// нагрузки на холодные суставы.
+///
+/// Объём выбирает человек (п. 154): короткая, обычная, полная. Убрать разминку
+/// нельзя — в короткой остаются кардио, суставы, нагруженные сегодня, и одно
+/// движение на мышцы дня.
+enum WarmupVolume {
+  short('Короткая'),
+  standard('Обычная'),
+  full('Полная');
+
+  const WarmupVolume(this.label);
+  final String label;
+}
+
 class Warmup {
   const Warmup._();
 
@@ -25,7 +38,31 @@ class Warmup {
   static const focusMoves = 3;
 
   /// Всего движений без кардио.
-  static const maxMoves = 10;
+  static const maxMoves = 12;
+
+  /// Суставы упражнений (joints в shared/exercises.json) → зоны общей разминки.
+  static const jointZones = {
+    'shoulder': ['shoulders'],
+    'elbowWrist': ['arms'],
+    'lowerBack': ['back', 'waist'],
+    'knee': ['knees', 'hips'],
+  };
+
+  /// Зоны суставов, которые сегодня нагружены (по числу упражнений на сустав).
+  static List<String> loadedZones(List<Exercise> exercises) {
+    final count = <String, int>{};
+    for (final e in exercises) {
+      for (final j in e.joints) {
+        for (final z in jointZones[j] ?? const <String>[]) {
+          count[z] = (count[z] ?? 0) + 1;
+        }
+      }
+    }
+    return [
+      for (final z in zones)
+        if (count.containsKey(z)) z,
+    ];
+  }
 
   static bool _available(ExerciseGear gear, Equipment equipment) =>
       switch (gear) {
@@ -67,8 +104,9 @@ class Warmup {
   /// по самой нагруженной ещё не размятой части).
   static List<WarmupMove> forExercises(
     List<Exercise> exercises,
-    Equipment equipment,
-  ) {
+    Equipment equipment, {
+    WarmupVolume volume = WarmupVolume.standard,
+  }) {
     final parts = partsOf(exercises);
     final load = loadOf(exercises);
     final moves = ExerciseCatalog.warmups
@@ -78,15 +116,34 @@ class Warmup {
       // В зале — тренажёр; гребля, если день про спину. Дома — без прыжков сначала.
       ..sort((a, b) => _cardioRank(a, parts).compareTo(_cardioRank(b, parts)));
     final out = <WarmupMove>[if (cardioOptions.isNotEmpty) cardioOptions.first];
-    for (final zone in zones) {
+    // Короткая — только суставы, нагруженные сегодня (не меньше трёх зон),
+    // обычная и полная — все сверху вниз.
+    var dayZones = zones;
+    if (volume == WarmupVolume.short) {
+      final picked = {...loadedZones(exercises)};
+      for (final z in _fillOrder) {
+        if (picked.length >= 3) break;
+        picked.add(z);
+      }
+      dayZones = [
+        for (final z in zones)
+          if (picked.contains(z)) z,
+      ];
+    }
+    for (final zone in dayZones) {
       final move = moves.where((m) => m.general == zone).firstOrNull;
       if (move != null) out.add(move);
     }
+    final focusCount = switch (volume) {
+      WarmupVolume.short => 1,
+      WarmupVolume.standard => focusMoves,
+      WarmupVolume.full => 6,
+    };
     // Акцент: части дня, которые общая разминка ещё не покрыла как следует.
     final need = {for (final p in parts) p: load[p] ?? 0.0};
     final focus = moves.where((m) => !m.isCardio && m.general == null).toList();
     var added = 0;
-    while (added < focusMoves && out.length <= maxMoves) {
+    while (added < focusCount && out.length <= maxMoves) {
       WarmupMove? best;
       var bestScore = 0.0;
       for (final m in focus) {
@@ -106,6 +163,31 @@ class Warmup {
       }
     }
     return out;
+  }
+
+  /// Чем дополнить короткую разминку, если сегодня нагружено меньше трёх зон.
+  static const _fillOrder = ['shoulders', 'hips', 'knees'];
+
+  /// Чем заменить движение: то же место в разминке (зона или кардио) или
+  /// движение на те же части тела; без уже выбранных.
+  static List<WarmupMove> swapOptions(
+    WarmupMove move,
+    Equipment equipment,
+    Iterable<String> current,
+  ) {
+    final taken = current.toSet();
+    return [
+      for (final m in ExerciseCatalog.warmups)
+        if (m.id != move.id &&
+            !taken.contains(m.id) &&
+            _available(m.gear, equipment) &&
+            (move.isCardio
+                ? m.isCardio
+                : !m.isCardio &&
+                      (move.general != null && m.general == move.general ||
+                          m.targets.any(move.targets.contains))))
+          m,
+    ];
   }
 
   static int _cardioRank(WarmupMove m, Set<BodyPart> parts) {

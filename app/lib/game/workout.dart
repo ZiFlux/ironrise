@@ -145,13 +145,14 @@ class WorkoutSession {
 
   WorkoutSession copyWith({
     List<ExerciseEntry>? entries,
+    List<String>? warmup,
     Set<String>? warmupDone,
     List<WorkoutEvent>? events,
   }) => WorkoutSession(
     startedAt: startedAt,
     entries: entries ?? this.entries,
     planDayId: planDayId,
-    warmup: warmup,
+    warmup: warmup ?? this.warmup,
     warmupDone: warmupDone ?? this.warmupDone,
     events: events ?? this.events,
   );

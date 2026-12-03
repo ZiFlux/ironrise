@@ -16,15 +16,21 @@ String warmupAmount(WarmupMove m) {
 WarmupMove? warmupById(String id) =>
     ExerciseCatalog.warmups.where((m) => m.id == id).firstOrNull;
 
-/// Карточка движения разминки: дозировка, части тела, техника.
-Future<void> showWarmupDetails(BuildContext context, WarmupMove m) {
+/// Карточка движения разминки: дозировка, части тела, техника и, если
+/// передано [swapOptions], — чем заменить (п. 154). Возвращает замену.
+Future<WarmupMove?> showWarmupDetails(
+  BuildContext context,
+  WarmupMove m, {
+  List<WarmupMove> swapOptions = const [],
+}) {
   final guide = exerciseGuides[m.id];
-  return showModalBottomSheet<void>(
+  return showModalBottomSheet<WarmupMove>(
     context: context,
     backgroundColor: AppColors.surface,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (context) => SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -65,6 +71,25 @@ Future<void> showWarmupDetails(BuildContext context, WarmupMove m) {
                 ),
               ),
             ],
+            if (swapOptions.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              const Text(
+                'Заменить на',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 4),
+              for (final o in swapOptions)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(o.name, style: const TextStyle(fontSize: 14)),
+                  trailing: Text(
+                    warmupAmount(o),
+                    style: figureStyle(size: 13, color: AppColors.textMuted),
+                  ),
+                  onTap: () => Navigator.pop(context, o),
+                ),
+            ],
           ],
         ),
       ),
@@ -79,11 +104,23 @@ class WarmupCard extends StatefulWidget {
     required this.moveIds,
     required this.done,
     required this.onToggle,
+    this.volume,
+    this.onVolume,
+    this.swapOptions,
+    this.onSwap,
   });
 
   final List<String> moveIds;
   final Set<String> done;
   final ValueChanged<String> onToggle;
+
+  /// Объём разминки: выбрать можно, убрать нельзя (п. 154).
+  final WarmupVolume? volume;
+  final ValueChanged<WarmupVolume>? onVolume;
+
+  /// Чем можно заменить движение и что делать с выбором.
+  final List<WarmupMove> Function(WarmupMove move)? swapOptions;
+  final void Function(String fromId, String toId)? onSwap;
 
   @override
   State<WarmupCard> createState() => _WarmupCardState();
@@ -137,6 +174,25 @@ class _WarmupCardState extends State<WarmupCard> {
               ),
             ),
           ),
+          if (_open && widget.volume != null && widget.onVolume != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<WarmupVolume>(
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  segments: [
+                    for (final v in WarmupVolume.values)
+                      ButtonSegment(value: v, label: Text(v.label)),
+                  ],
+                  selected: {widget.volume!},
+                  onSelectionChanged: (s) => widget.onVolume!(s.first),
+                ),
+              ),
+            ),
           if (_open)
             for (final m in moves)
               InkWell(
@@ -185,8 +241,16 @@ class _WarmupCardState extends State<WarmupCard> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Как делать',
-                        onPressed: () => showWarmupDetails(context, m),
+                        tooltip: 'Как делать и замена',
+                        onPressed: () async {
+                          final to = await showWarmupDetails(
+                            context,
+                            m,
+                            swapOptions:
+                                widget.swapOptions?.call(m) ?? const [],
+                          );
+                          if (to != null) widget.onSwap?.call(m.id, to.id);
+                        },
                         icon: const Icon(
                           LucideIcons.info,
                           size: 18,
