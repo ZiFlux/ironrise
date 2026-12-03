@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AuthGuard, UserId } from '../auth/auth.guard';
 import { ZodPipe } from '../common/zod';
 import { PrismaService } from '../prisma.service';
+import { scrubTrainingState } from '../training-state/training-state-scrub';
 import { renderPolicyHtml } from './privacy-page';
 
 export const ConsentSchema = z.object({
@@ -38,5 +39,7 @@ export class LegalController {
         consentPolicy: body.policyVersion,
       },
     });
+    // Отзыв — пульс уходит и из копии прогресса тренировок (п. 153).
+    if (!body.health) await scrubTrainingState(this.db, userId);
   }
 }

@@ -11,6 +11,7 @@ import { AuthGuard, UserId } from '../auth/auth.guard';
 import { ZodPipe } from '../common/zod';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma.service';
+import { scrubTrainingState } from '../training-state/training-state-scrub';
 
 @Controller()
 @UseGuards(AuthGuard)
@@ -28,6 +29,8 @@ export class WellbeingController {
       });
       if (!body.granted) await tx.wellbeingReport.deleteMany({ where: { userId } });
     });
+    // Отзыв — жалобы на боль уходят и из копии прогресса тренировок (п. 153).
+    if (!body.granted) await scrubTrainingState(this.db, userId);
   }
 
   @Post('wellbeing')

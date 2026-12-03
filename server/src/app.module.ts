@@ -25,6 +25,7 @@ import { FightsController } from './fights/fights.controller';
 import { FightsService } from './fights/fights.service';
 import { NickModerator } from './admin/nick-moderator.service';
 import { WellbeingController } from './wellbeing/wellbeing.controller';
+import { TrainingStateController } from './training-state/training-state.controller';
 import { WorkoutsController } from './workouts/workouts.controller';
 import { WorkoutsService } from './workouts/workouts.service';
 import { AntiCheatService } from './workouts/anti-cheat.service';
@@ -51,7 +52,7 @@ const jwtSecret = () => {
   ],
   controllers: [
     LogsController, LegalController, AdminController,
-    HealthController, AuthController, WorkoutsController, EconomyController, SocialController, FightsController, WellbeingController, PushController, NotificationsController, JointController, ArenaController,
+    HealthController, AuthController, WorkoutsController, EconomyController, SocialController, FightsController, WellbeingController, TrainingStateController, PushController, NotificationsController, JointController, ArenaController,
     // Только на сервере разработки: выдача монет и прочие инструменты.
     ...(devToolsEnabled ? [DevController] : []),
   ],

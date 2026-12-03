@@ -65,6 +65,7 @@ model User {
   feedFists              FeedFist[]
   pairsStarted           StreakPair[] @relation("PairA")
   pairsJoined            StreakPair[] @relation("PairB")
+  trainingState          TrainingState?
 }
 
 model Profile {
@@ -493,6 +494,19 @@ model LeagueWeekTier {
 
   @@id([userId, week])
   @@index([week, tier])
+}
+
+/// Копия прогресса тренировок с телефона (п. 153): программа, рабочие веса, рекорды,
+/// входная тренировка, журнал. Только для восстановления после выхода, сброса данных
+/// или на новом телефоне: опыт, монеты и сила отсюда не считаются (их считает сервер
+/// по тренировкам). Данные о здоровье без согласия вычищаются (training-state-schema.ts).
+model TrainingState {
+  userId    String   @id @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Json
+  /// Размер JSON в байтах — для админки и лимита.
+  bytes     Int
+  updatedAt DateTime @updatedAt
 }
 
 model WellbeingReport {

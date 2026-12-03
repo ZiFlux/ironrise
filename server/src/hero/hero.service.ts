@@ -54,6 +54,8 @@ export interface HeroState {
   healthConsent: boolean;
   /** Отдельное согласие на ответы о самочувствии (п. 81). */
   wellbeingConsent: boolean;
+  /** Когда сохранена копия прогресса тренировок (п. 153); null — копии нет. */
+  trainingStateAt: string | null;
 }
 
 @Injectable()
@@ -115,6 +117,10 @@ export class HeroService {
       startLookUntil: profile.startLockedAt ? null : profile.startLookUntil,
       healthConsent: profile.healthConsentAt !== null,
       wellbeingConsent: profile.wellbeingConsentAt !== null,
+      trainingStateAt:
+        (
+          await this.db.trainingState.findUnique({ where: { userId }, select: { updatedAt: true } })
+        )?.updatedAt.toISOString() ?? null,
       muscles: (profile.musclePoints as MusclePoints | null) ?? (await this.backfillMuscles(userId, db)),
     };
   }
