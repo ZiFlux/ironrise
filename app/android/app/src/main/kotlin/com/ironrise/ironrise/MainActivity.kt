@@ -81,6 +81,10 @@ class MainActivity : FlutterFragmentActivity() {
                 val (tone, ms) = when (call.method) {
                     "start" -> ToneGenerator.TONE_PROP_BEEP2 to 400
                     "rest" -> ToneGenerator.TONE_PROP_ACK to 300
+                    // Отсчёт (п. 154): «осталось 15 с», тики 5…1 и длинный ровный тон в конце.
+                    "warn" -> ToneGenerator.TONE_PROP_BEEP to 250
+                    "tick" -> ToneGenerator.TONE_PROP_BEEP to 90
+                    "end" -> ToneGenerator.TONE_SUP_DIAL to 900
                     else -> return@setMethodCallHandler result.notImplemented()
                 }
                 result.success(runCatching { beep(tone, ms) }.isSuccess)

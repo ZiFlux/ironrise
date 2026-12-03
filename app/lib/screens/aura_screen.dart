@@ -356,6 +356,9 @@ class _AuraTrainingState extends ConsumerState<AuraTrainingScreen> {
     return ms <= 0 ? 0 : (ms + 999) ~/ 1000;
   }
 
+  /// Сигналы отсчёта шага (п. 154).
+  final _cues = CountdownCues();
+
   void _start() {
     final now = DateTime.now();
     _startedAt = now;
@@ -390,7 +393,18 @@ class _AuraTrainingState extends ConsumerState<AuraTrainingScreen> {
     }
     // Сигнал на смену шага: старт упражнения или начало отдыха (п. 72).
     if (_index != before) {
+      _cues.reset();
       _steps[_index].rest ? TrainingSound.rest() : TrainingSound.start();
+    }
+    // Отсчёт шага (п. 154): 15 с — если шаг длиннее, тики 5…1; длинный тон —
+    // только в самом конце тренировки, между шагами звучат старт и отдых.
+    final ms = _stepEnd.difference(now).inMilliseconds;
+    final left = ms <= 0 ? 0 : (ms + 999) ~/ 1000;
+    final last = _index == _steps.length - 1;
+    if (left > 0 || last) {
+      _cues.update(
+        _steps[_index].seconds > 20 || left <= 5 ? left : 99,
+      );
     }
     if (!now.isBefore(_stepEnd)) {
       _complete();

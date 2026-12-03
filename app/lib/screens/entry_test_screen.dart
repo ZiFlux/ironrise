@@ -33,6 +33,9 @@ class _EntryTestScreenState extends ConsumerState<EntryTestScreen> {
   /// Конец отсчёта (60 с, отдых) или начало секундомера планки.
   DateTime? _mark;
   Timer? _ticker;
+
+  /// Отсчёт: 15 с, тики 5…1, длинный тон в конце подхода на время (п. 154).
+  CountdownCues _cues = CountdownCues();
   bool _saving = false;
   EntryTestResult? _result;
 
@@ -49,6 +52,10 @@ class _EntryTestScreenState extends ConsumerState<EntryTestScreen> {
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (!mounted) return;
+      if (until != null) {
+        final ms = _mark!.difference(DateTime.now()).inMilliseconds;
+        _cues.update(ms <= 0 ? 0 : (ms + 999) ~/ 1000);
+      }
       if (until != null && DateTime.now().isAfter(_mark!)) {
         _ticker?.cancel();
         onEnd();
@@ -79,9 +86,9 @@ class _EntryTestScreenState extends ConsumerState<EntryTestScreen> {
           : DateTime.now();
     });
     if (_item.timed) {
+      // Длинный тон на нуле играет отсчёт.
+      _cues = CountdownCues();
       _tick(() {
-        TrainingSound.rest();
-        HapticFeedback.heavyImpact();
         setState(() => _phase = _Phase.input);
       }, until: Duration.zero);
     } else if (_item == EntryTestItem.plank) {
@@ -121,6 +128,8 @@ class _EntryTestScreenState extends ConsumerState<EntryTestScreen> {
       _phase = _Phase.rest;
       _mark = DateTime.now().add(rest);
     });
+    // Конец отдыха — свой сигнал «старт», длинный тон не нужен.
+    _cues = CountdownCues(endTone: false);
     _tick(_afterRest, until: Duration.zero);
   }
 
