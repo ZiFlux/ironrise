@@ -11,6 +11,7 @@ import '../state/account_state.dart';
 import '../state/body_log.dart';
 import '../state/health_state.dart';
 import '../state/hero.dart';
+import '../game/program.dart' show Equipment;
 import '../state/program_state.dart';
 import '../state/providers.dart';
 import '../state/tips_state.dart';
@@ -597,6 +598,7 @@ class _TodayRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final daily = ref.watch(tipsProvider);
     final entry = entryDue(ref);
+    final gym = ref.watch(programProvider).equipment == Equipment.gym;
     final hero = ref.watch(heroProvider);
     final weighDue = weighInDue(
       ref.watch(bodyLogProvider),
@@ -609,11 +611,14 @@ class _TodayRow extends ConsumerWidget {
         _TodayItem(
           icon: LucideIcons.clipboardCheck,
           label: 'Тест',
-          hint: entry.first
+          hint: entry.first && gym
+              ? 'Первая тренировка — оценка в зале · 35 мин'
+              : entry.first
               ? 'Входная тренировка · 12 мин · +50 монет'
               : 'Прошёл месяц — пора сравнить результаты',
           due: true,
-          onTap: () => context.push('/entry-test'),
+          onTap: () =>
+              context.push(entry.first && gym ? '/gym-test' : '/entry-test'),
         ),
       if (daily != null)
         _TodayItem(

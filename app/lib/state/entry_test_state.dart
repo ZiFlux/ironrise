@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../game/entry_test.dart';
+import '../game/gym_assessment.dart';
 import 'account_state.dart';
+import 'program_state.dart';
 import 'providers.dart';
 
 const _testsKey = 'entry_tests_v1';
@@ -33,7 +35,9 @@ class EntryTestNotifier extends Notifier<List<EntryTestResult>> {
       !(ref.read(prefsProvider).getBool(healthRiskKey) ?? false);
 
   /// Первую ещё не проходил — предлагаем настойчиво (TRAINING_SYSTEM.md 13.6).
-  bool get firstDue => allowed && state.isEmpty;
+  /// Прошёл оценку в зале — домашняя не нужна.
+  bool get firstDue =>
+      allowed && state.isEmpty && ref.read(gymTestProvider).isEmpty;
 
   /// Повторная — через 4 недели после последней.
   bool retestDue(DateTime now) =>
@@ -88,3 +92,49 @@ final entryTestProvider =
     NotifierProvider<EntryTestNotifier, List<EntryTestResult>>(
       EntryTestNotifier.new,
     );
+
+const gymTestsKey = 'gym_tests_v1';
+
+/// Оценочные тренировки в зале (п. 158), новые первыми.
+class GymTestNotifier extends Notifier<List<GymTestResult>> {
+  @override
+  List<GymTestResult> build() {
+    final raw = ref.read(prefsProvider).getString(gymTestsKey);
+    if (raw == null) return const [];
+    try {
+      return [
+        for (final j in jsonDecode(raw) as List)
+          GymTestResult.fromJson(Map<String, dynamic>.from(j as Map)),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Уровень — в героя, стартовые веса — в программу (где ещё не подобраны).
+  Future<void> save(GymTestResult result) async {
+    final hero = ref.read(heroProvider);
+    state = [result, ...state];
+    await ref
+        .read(prefsProvider)
+        .setString(gymTestsKey, jsonEncode([for (final r in state) r.toJson()]));
+    await ref.read(prefsProvider).remove(_skippedKey);
+    await ref.read(programProvider.notifier).seedWeights(result.startWeights());
+    if (hero != null && result.sets.length >= 3) {
+      await ref
+          .read(heroProvider.notifier)
+          .save(
+            hero.copyWith(
+              body: hero.body.copyWith(
+                entryLevel: result.level(hero.body.sex).name,
+                weightKg: hero.body.weightKg ?? result.bodyWeight,
+              ),
+            ),
+          );
+    }
+  }
+}
+
+final gymTestProvider = NotifierProvider<GymTestNotifier, List<GymTestResult>>(
+  GymTestNotifier.new,
+);

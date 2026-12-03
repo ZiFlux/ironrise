@@ -42,7 +42,7 @@ class UserProgram {
   /// Упражнения, которые учимся делать (skill_practice.dart): id → отработка.
   final Map<String, SkillGoal> skillGoals;
 
-  /// Средний уровень попробовал ритм опытных: силовые и разгрузочные.
+  /// Средний уровень попробовал периодизацию опытных (волна недель).
   final bool rhythmTrial;
 
   /// Вид, выбранный на ближайшую тренировку вместо ритма; действует, пока
@@ -355,6 +355,19 @@ class ProgramNotifier extends Notifier<UserProgram> {
     }
   }
 
+  /// Стартовые веса по оценке в зале (п. 158): только там, где вес ещё не
+  /// подобран, — набранный тренировками прогресс не трогаем.
+  Future<void> seedWeights(Map<String, double> weights) {
+    final progress = {...state.progress};
+    var changed = false;
+    for (final e in weights.entries) {
+      if (!state.progressOf(e.key).isCalibrating) continue;
+      progress[e.key] = ExerciseProgress(workingWeight: e.value);
+      changed = true;
+    }
+    return changed ? _save(state.copyWith(progress: progress)) : Future.value();
+  }
+
   Future<void> setEquipment(Equipment equipment) =>
       _save(state.copyWith(equipment: equipment, nextDayIndex: 0));
 
@@ -512,7 +525,7 @@ class ProgramNotifier extends Notifier<UserProgram> {
     if (changed) await _save(state.copyWith(skillGoals: goals));
   }
 
-  /// Средний уровень: попробовать ритм опытных (силовые и разгрузочные).
+  /// Средний уровень: попробовать периодизацию опытных (волна недель).
   Future<void> setRhythmTrial(bool on) =>
       _save(state.copyWith(rhythmTrial: on));
 

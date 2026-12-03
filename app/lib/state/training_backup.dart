@@ -43,6 +43,7 @@ const _jsonSections = {
   'program': 'program_v1',
   'records': 'records_v1',
   'entryTests': 'entry_tests_v1',
+  'gymTests': 'gym_tests_v1',
   'log': 'training_log_v1',
   'circuitRest': 'circuit_rest_v1',
 };
@@ -186,6 +187,7 @@ class TrainingBackup {
       programProvider,
       recordsProvider,
       entryTestProvider,
+      gymTestProvider,
       trainingLogProvider,
       favoritesProvider,
       restSettingProvider,

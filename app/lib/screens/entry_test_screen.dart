@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../game/entry_test.dart';
+import '../game/program.dart';
 import '../state/entry_test_state.dart';
+import '../state/program_state.dart';
 import '../state/providers.dart';
 import '../state/training_sound.dart';
 import '../theme.dart';
@@ -235,6 +237,13 @@ class _EntryTestScreenState extends ConsumerState<EntryTestScreen> {
         child: const Text('Начать'),
       ),
       const SizedBox(height: 8),
+      // В зале точнее оценка с весами (п. 158): уровень по группам и стартовые веса.
+      if (ref.watch(programProvider).equipment == Equipment.gym)
+        OutlinedButton.icon(
+          onPressed: () => context.go('/gym-test'),
+          icon: const Icon(LucideIcons.dumbbell, size: 18),
+          label: const Text('Я в зале — оценка с весами'),
+        ),
       TextButton(
         onPressed: _later,
         style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
