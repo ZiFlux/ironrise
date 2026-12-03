@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../game/game_config.dart';
@@ -67,6 +68,10 @@ class TipsNotifier extends Notifier<DailyTips?> {
   DailyTips? build() {
     final hero = ref.watch(heroProvider);
     if (hero == null) return null;
+    // Приложение могло пролежать в памяти с вечера: утром по пушу «совет дня
+    // готов» показывались вчерашние советы. Вернулись в приложение — сверяем день.
+    final lifecycle = AppLifecycleListener(onResume: ensureToday);
+    ref.onDispose(lifecycle.dispose);
     final today = _dayKey(DateTime.now());
     final saved = _load();
     _recent = saved.recent;
@@ -94,6 +99,14 @@ class TipsNotifier extends Notifier<DailyTips?> {
       ..._recent,
     ].take(_recentLimit).toList();
     return DailyTips(day: _dayKey(now), tips: tips);
+  }
+
+  /// Наступил новый день — новая подборка (открытие по пушу, возврат в приложение).
+  void ensureToday() {
+    final current = state;
+    if (current != null && current.day != _dayKey(DateTime.now())) {
+      ref.invalidateSelf();
+    }
   }
 
   /// Только для разработки: новая подборка вместо сегодняшней.

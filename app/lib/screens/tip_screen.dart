@@ -25,6 +25,8 @@ class _TipScreenState extends ConsumerState<TipScreen> {
 
   /// Открываем первый неотвеченный совет; всё отвечено — итог.
   int _firstOpen() {
+    // Открыли по пушу утром, а приложение было в памяти со вчера — сначала новый день.
+    ref.read(tipsProvider.notifier).ensureToday();
     final daily = ref.read(tipsProvider);
     if (daily == null) return 0;
     final i = daily.tips.indexWhere((t) => !daily.answered(t));
