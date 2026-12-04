@@ -3,8 +3,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../game/game_config.dart';
+import '../game/tip_sources.dart';
 import '../game/tips.dart';
 import '../state/tips_state.dart';
 import '../theme.dart';
@@ -205,29 +207,7 @@ class _TipPage extends StatelessWidget {
         ),
         if (tip.source case final source?) ...[
           const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 2),
-                child: Icon(
-                  LucideIcons.bookOpen,
-                  size: 14,
-                  color: AppColors.textMuted,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  source,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          _Source(source, url: tipSourceUrls[tip.id]),
         ],
         const SizedBox(height: 24),
         Card(
@@ -406,6 +386,66 @@ class _Option extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Источник факта: журнал и год. Есть ссылка — по нажатию открывается
+/// исследование в браузере (п. 164).
+class _Source extends StatelessWidget {
+  const _Source(this.text, {this.url});
+
+  final String text;
+  final String? url;
+
+  Future<void> _open() async {
+    final ok = await launchUrl(
+      Uri.parse(url!),
+      mode: LaunchMode.externalApplication,
+    ).catchError((_) => false);
+    if (!ok) showStatusError('Не удалось открыть ссылку');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final link = url != null;
+    final color = link
+        ? Theme.of(context).colorScheme.primary
+        : AppColors.textMuted;
+    return InkWell(
+      onTap: link ? _open : null,
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(LucideIcons.bookOpen, size: 14, color: color),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: color,
+                  decoration: link ? TextDecoration.underline : null,
+                  decorationColor: color,
+                ),
+              ),
+            ),
+            if (link) ...[
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(LucideIcons.externalLink, size: 13, color: color),
+              ),
+            ],
+          ],
         ),
       ),
     );
