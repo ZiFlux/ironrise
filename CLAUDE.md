@@ -46,6 +46,7 @@
 
 - DEV: debug-сборка `com.ironrise.ironrise.dev` против локального сервера (`docker compose up -d --build api` в `server/`, `adb reverse`).
 - Бета: `/beta` (release APK в папку «IronRise — управление» на рабочем столе + установка на телефон).
+- RuStore: Claude готовит версию, APK и `docs/store/whats-new-<x.y.z>.txt`; выкладывает владелец батником «Выложить в RuStore.bat» в папке управления (`tools/rustore_publish.mjs`, ключ в `~/.ironrise/rustore_key.json`, в репозиторий не класть).
 - Сервер и сайт: `/deploy` (`server/deploy/push.ps1`, запускать из `server/`).
 
 ## Окружение и грабли
