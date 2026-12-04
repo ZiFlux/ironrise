@@ -1,5 +1,6 @@
 // Выкладка версии IronRise в RuStore через публичный API (п. 167).
-// Запускается батником «Выложить в RuStore.bat» из папки «IronRise — управление».
+// Запускается батником «Выложить в RuStore.bat» из папки «IronRise — управление»
+// владельцем с включённым российским VPN (Claude с ним не работает — готовит всё заранее).
 //
 // Готовит Claude: версия в app/pubspec.yaml, APK «IronRise-<версия>-*.apk» в папке
 // управления, текст «Что нового» в docs/store/whats-new-<x.y.z>.txt.
@@ -67,7 +68,7 @@ async function call(url, init, what) {
   } catch (e) {
     fail(
       `${what}: нет связи с RuStore (${e.cause?.code ?? e.message}). ` +
-        'Если на компьютере включён VPN — выключи его или добавь rustore.ru в исключения.',
+        'RuStore открывается только через российский VPN — включи его и запусти батник ещё раз.',
     );
   }
   const text = await res.text();
