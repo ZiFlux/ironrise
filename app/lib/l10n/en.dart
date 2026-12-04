@@ -2,6 +2,11 @@
 /// Ключи — ровно те строки, что стоят в tr('…') (подстановки {имя} сохраняются).
 /// Проверка, что ничего не пропущено: test/l10n_test.dart.
 const en = <String, String>{
+  'Нет связи с сервером: включён VPN. Выключи его или добавь IronRise в исключения VPN':
+      'No connection to the server: a VPN is on. Turn it off or exclude IronRise from the VPN',
+  'Включён VPN — дуэли, рейтинг и синхронизация могут быть недоступны. Тренировки работают как обычно. Если не грузится — выключи VPN или добавь IronRise в исключения':
+      'A VPN is on — duels, rating and sync may be unavailable. Workouts work as usual. If something does not load, turn the VPN off or exclude IronRise from it',
+  'Включён VPN': 'VPN is on',
   'Позже': 'Later',
   'Единица веса': 'Weight unit',
   'Веса снарядов в тренировке и статистике':

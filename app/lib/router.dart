@@ -7,6 +7,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'l10n/tr.dart';
 import 'state/connection.dart';
+import 'state/vpn_state.dart';
+import 'widgets/info_bubble.dart';
 import 'state/watch_discovery.dart';
 import 'screens/fight_screen.dart';
 import 'screens/account_screen.dart';
@@ -492,30 +494,37 @@ class _ShellState extends ConsumerState<_Shell> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final shell = widget.shell;
     final signedIn = ref.watch(accountProvider.select((a) => a.signedIn));
+    // Пока открыта любая вкладка — в свободные кадры заготовить героев соперников.
     // Новый заход на вкладку — блоки на ней появятся заново (FadeSlideIn).
     return Scaffold(
       // Свайп вбок — соседняя вкладка. Горизонтальные списки внутри экранов
       // перехватывают жест сами, поэтому мешать не будут.
-      body: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onHorizontalDragStart: _pullStart,
-        onHorizontalDragUpdate: _pullUpdate,
-        onHorizontalDragEnd: _pullEnd,
-        onHorizontalDragCancel: _release,
-        child: _PullFrame(
-          pull: _pull.dx,
-          current: shell.currentIndex,
-          // Свайп сверху вниз на любой вкладке — синхронизация (вертикальная прокрутка
-          // любого уровня вложенности, когда она упёрлась в верх).
-          child: RefreshIndicator(
-            onRefresh: _refresh,
-            notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
-            child: FadeTransition(
-              opacity: _fade,
-              child: TabVisit(visit: _visit, child: shell),
+      body: Stack(
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragStart: _pullStart,
+            onHorizontalDragUpdate: _pullUpdate,
+            onHorizontalDragEnd: _pullEnd,
+            onHorizontalDragCancel: _release,
+            child: _PullFrame(
+              pull: _pull.dx,
+              current: shell.currentIndex,
+              // Свайп сверху вниз на любой вкладке — синхронизация (вертикальная прокрутка
+              // любого уровня вложенности, когда она упёрлась в верх).
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
+                child: FadeTransition(
+                  opacity: _fade,
+                  child: TabVisit(visit: _visit, child: shell),
+                ),
+              ),
             ),
           ),
-        ),
+          // VPN включён — маленький значок в углу (п. 162).
+          const _VpnBadge(),
+        ],
       ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
@@ -578,7 +587,11 @@ class _Offline extends ConsumerWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                tr('Нет связи с сервером — показаны сохранённые данные'),
+                ref.watch(vpnProvider).active
+                    ? tr(
+                        'Нет связи с сервером: включён VPN. Выключи его или добавь IronRise в исключения VPN',
+                      )
+                    : tr('Нет связи с сервером — показаны сохранённые данные'),
                 style: const TextStyle(
                   fontSize: 12,
                   color: AppColors.textSecondary,
@@ -597,6 +610,33 @@ class _Offline extends ConsumerWidget {
       ),
     ),
   );
+}
+
+/// Значок «включён VPN» в левом верхнем углу: не мешает, но напоминает, почему
+/// дуэли или рейтинг могут не грузиться. По нажатию — объяснение.
+class _VpnBadge extends ConsumerWidget {
+  const _VpnBadge();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(vpnProvider).active) {
+      return const Positioned(left: 0, top: 0, child: SizedBox.shrink());
+    }
+    return Positioned(
+      left: 2,
+      top: MediaQuery.paddingOf(context).top + 2,
+      child: Builder(
+        builder: (c) => IconButton(
+          visualDensity: VisualDensity.compact,
+          iconSize: 14,
+          tooltip: tr('Включён VPN'),
+          onPressed: () =>
+              showInfoBubble(c, title: tr('Включён VPN'), text: vpnNotice),
+          icon: const Icon(LucideIcons.shieldAlert, color: Color(0xB3FFB547)),
+        ),
+      ),
+    );
+  }
 }
 
 /// Значок вкладки с маленьким замком: раздел откроется после регистрации.

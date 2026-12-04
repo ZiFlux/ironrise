@@ -5,6 +5,8 @@ import android.bluetooth.BluetoothManager
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -88,6 +90,17 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> return@setMethodCallHandler result.notImplemented()
                 }
                 result.success(runCatching { beep(tone, ms) }.isSuccess)
+            }
+        // VPN (п. 162): идёт ли трафик приложения через VPN. Сервер в России за
+        // зарубежным VPN часто не отвечает — предупреждаем. Только на телефоне, никуда не уходит.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NETWORK_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method != "vpnActive") return@setMethodCallHandler result.notImplemented()
+                result.success(runCatching {
+                    val cm = getSystemService(ConnectivityManager::class.java)
+                    cm.getNetworkCapabilities(cm.activeNetwork)
+                        ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+                }.getOrDefault(false))
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CALENDAR_CHANNEL)
             .setMethodCallHandler { call, result ->
@@ -261,6 +274,7 @@ class MainActivity : FlutterFragmentActivity() {
         const val PATH_AURA_FLASH = "/ironrise/aura_flash"
         const val CALENDAR_CHANNEL = "ironrise/calendar"
         const val SOUND_CHANNEL = "ironrise/sound"
+        const val NETWORK_CHANNEL = "ironrise/network"
         const val SUMMARY_CHANNEL = "ironrise/summary"
         const val DEVICES_CHANNEL = "ironrise/devices"
         const val PATH_SUMMARY = "/ironrise/summary"

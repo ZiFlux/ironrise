@@ -11,7 +11,8 @@ enum StatusKind {
   error(LucideIcons.circleAlert),
   offline(LucideIcons.wifiOff),
   reward(LucideIcons.coins),
-  info(LucideIcons.info);
+  info(LucideIcons.info),
+  vpn(LucideIcons.shieldAlert);
 
   const StatusKind(this.icon);
   final IconData icon;
@@ -117,6 +118,7 @@ class _StatusToastState extends State<_StatusToast>
       StatusKind.success || StatusKind.reward => accent,
       StatusKind.error => _errorColor,
       StatusKind.offline || StatusKind.info => AppColors.textSecondary,
+      StatusKind.vpn => const Color(0xFFFFB547),
     };
     final curved = CurvedAnimation(parent: _anim, curve: AppMotion.curve);
     final top = MediaQuery.paddingOf(context).top + 64;
