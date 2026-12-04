@@ -9,6 +9,8 @@ import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / 'shared' / 'exercises.json'
+# Техника — отдельным текстовым файлом на язык (п. 163): правится без кода.
+TECH = ROOT / 'shared' / 'technique' / 'ru.json'
 DART = ROOT / 'app' / 'lib' / 'game' / 'exercise_data.dart'
 TS = ROOT / 'server' / 'src' / 'game' / 'exercise-data.ts'
 
@@ -30,7 +32,12 @@ def check(data):
         assert e['id'] not in ids, f"повтор id {e['id']}"
         ids.add(e['id'])
         assert e['equipment'] in GEAR, e['id']
-        assert e['steps'] and e['mistake'], e['id']
+        t = data['technique'].get(e['id'])
+        assert t and t['steps'] and t['mistakes'], f"нет техники {e['id']} в shared/technique/ru.json"
+        assert all(isinstance(x, str) and x.strip() for x in t['setup'] + t['steps'] + t['mistakes']), e['id']
+        assert isinstance(t.get('breathing', ''), str), e['id']
+    extra = set(data['technique']) - ids - {'_doc'}
+    assert not extra, f"техника без упражнения: {sorted(extra)}"
     for e in data['strength']:
         assert set(e['shares']) <= PARTS, e['id']
         assert abs(sum(e['shares'].values()) - 1) < 1e-6, f"доли частей {e['id']}"
@@ -96,8 +103,11 @@ def dart(data):
         out.append(f"  {dstr(e['id'])}: {{{m}}},")
     out += ['};', '', 'const generatedGuides = <String, ExerciseGuide>{']
     for e in data['strength'] + data['warmup']:
-        steps = ', '.join(dstr(s) for s in e['steps'])
-        out.append(f"  {dstr(e['id'])}: ExerciseGuide([{steps}], {dstr(e['mistake'])}),")
+        t = data['technique'][e['id']]
+        lst = lambda xs: '[' + ', '.join(dstr(x) for x in xs) + ']'
+        breathing = f", breathing: {dstr(t['breathing'])}" if t.get('breathing') else ''
+        out.append(f"  {dstr(e['id'])}: ExerciseGuide(setup: {lst(t['setup'])}, "
+                   f"steps: {lst(t['steps'])}, mistakes: {lst(t['mistakes'])}{breathing}),")
     out += ['};', '']
     return '\n'.join(out)
 
@@ -120,6 +130,7 @@ def ts(data):
 
 def main():
     data = json.loads(SRC.read_text(encoding='utf-8'))
+    data['technique'] = json.loads(TECH.read_text(encoding='utf-8'))
     check(data)
     DART.write_text(dart(data), encoding='utf-8', newline='\n')
     TS.write_text(ts(data), encoding='utf-8', newline='\n')

@@ -9,6 +9,7 @@ import '../game/muscles.dart';
 import '../game/game_config.dart';
 import '../state/favorites_state.dart';
 import '../theme.dart';
+import 'technique_view.dart';
 
 /// Выбор упражнения из справочника с поиском и фильтром по части тела.
 Future<Exercise?> showExercisePicker(
@@ -538,52 +539,8 @@ class _ExerciseDetails extends ConsumerWidget {
               ),
             ],
             if (guide != null) ...[
-              const SizedBox(height: 20),
-              const Text(
-                'Техника',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 10),
-              for (final (i, step) in guide.steps.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 22,
-                        child: Text('${i + 1}', style: figureStyle(size: 14)),
-                      ),
-                      Expanded(
-                        child: Text(step, style: const TextStyle(fontSize: 14)),
-                      ),
-                    ],
-                  ),
-                ),
               const SizedBox(height: 4),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 1),
-                    child: Icon(
-                      LucideIcons.triangleAlert,
-                      size: 16,
-                      color: Color(0xFFFFB547),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      guide.mistake,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              TechniqueView(guide),
             ],
             if (easier.isNotEmpty || harder.isNotEmpty) ...[
               const SizedBox(height: 20),

@@ -5,12 +5,13 @@ import '../game/exercise_catalog.dart';
 import '../game/exercise_guide.dart';
 import '../game/exercise_swap.dart';
 import '../theme.dart';
+import 'technique_view.dart';
 
 /// Выбор в панели «Не получается?»: на что заменить, учиться ли делать
 /// упражнение или убрать его на месяц.
 typedef StruggleChoice = ({Exercise to, bool dislike, bool learn});
 
-/// «Не получается упражнение?» (п. 80): частая ошибка, советы и замены с той же нагрузкой на те же мышцы.
+/// «Не получается упражнение?» (п. 80): возможные ошибки, советы и замены с той же нагрузкой на те же мышцы.
 Future<StruggleChoice?> showStruggleSheet(
   BuildContext context, {
   required Exercise exercise,
@@ -96,11 +97,8 @@ class _StruggleSheetState extends State<_StruggleSheet> {
             style: const TextStyle(fontSize: 14, color: AppColors.textMuted),
           ),
           // Техника по шагам — отдельной кнопкой «Техника» в карточке (п. 154);
-          // здесь — частая ошибка, советы и замена.
-          if (guide != null) ...[
-            const _Heading('Частая ошибка'),
-            _Note(icon: LucideIcons.triangleAlert, text: guide.mistake),
-          ],
+          // здесь — возможные ошибки, советы и замена.
+          if (guide != null) TechniqueMistakes(guide.mistakes),
           const _Heading('Что помогает'),
           for (final tip in struggleTips(exercise))
             _Note(icon: LucideIcons.check, text: tip, muted: false),

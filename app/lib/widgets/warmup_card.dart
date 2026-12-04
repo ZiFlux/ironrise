@@ -5,6 +5,7 @@ import '../game/exercise_catalog.dart';
 import '../game/exercise_guide.dart';
 import '../game/warmup.dart';
 import '../theme.dart';
+import 'technique_view.dart';
 import 'format.dart';
 
 /// «5 мин», «45 с», «10 раз».
@@ -45,32 +46,7 @@ Future<WarmupMove?> showWarmupDetails(
               '${warmupAmount(m)} · ${m.targets.map((p) => p.label.toLowerCase()).join(', ')}',
               style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
             ),
-            if (guide != null) ...[
-              const SizedBox(height: 16),
-              for (final (i, step) in guide.steps.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 22,
-                        child: Text('${i + 1}', style: figureStyle(size: 14)),
-                      ),
-                      Expanded(
-                        child: Text(step, style: const TextStyle(fontSize: 14)),
-                      ),
-                    ],
-                  ),
-                ),
-              Text(
-                guide.mistake,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
+            if (guide != null) TechniqueView(guide),
             if (swapOptions.isNotEmpty) ...[
               const SizedBox(height: 16),
               const Text(
